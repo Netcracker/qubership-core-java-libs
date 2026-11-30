@@ -73,6 +73,11 @@
       <artifactId>quarkus-hibernate-orm-panache</artifactId>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-micrometer-registry-prometheus</artifactId>
+      <scope>test</scope>
+    </dependency>
 
   </dependencies>
 

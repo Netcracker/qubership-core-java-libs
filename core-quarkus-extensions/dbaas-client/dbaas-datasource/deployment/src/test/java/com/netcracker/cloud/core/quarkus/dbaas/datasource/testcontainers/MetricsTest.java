@@ -79,9 +79,10 @@ class MetricsTest {
         public Map<String, String> getConfigOverrides() {
             Map<String, String> properties = new HashMap<>();
             properties.put("quarkus.micrometer.enabled", "true");
+            properties.put("quarkus.micrometer.export.prometheus.enabled", "true");
+            properties.put("quarkus.datasource.metrics.enabled", "true");
+            properties.put("quarkus.dbaas.datasource.main-type", "service");
             return properties;
         }
-
     }
-
 }
