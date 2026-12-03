@@ -36,5 +36,6 @@ class DbaasMeterRegistryCustomizerTest {
         assertDoesNotThrow(() -> composite.add(prometheus));
         assertNotNull(prometheus.find("agroal.active.count").tag("cl_scope", "service").gauge());
         assertNull(prometheus.find("agroal.active.count").tag("datasource", "default").gauge());
+        assertNotNull(prometheus.find("quarkus.agroal.active.count").tag("datasource", "default").gauge());
     }
 }
