@@ -128,6 +128,16 @@ class DbaasMetricTagsFilterTest {
         assertThrows(IllegalArgumentException.class, () -> registerTenant(prometheus, "other.meter", "tenant_a"));
     }
 
+    @Test
+    void quarkusDatasourceMetersAreMovedToQuarkusPrefix() {
+        DbaasMetricTagsFilter.applyTo(prometheus);
+
+        prometheus.counter("agroal.active.count", "datasource", "default");
+
+        assertNotNull(prometheus.find("quarkus.agroal.active.count").tag("datasource", "default").counter());
+        assertNull(prometheus.find("agroal.active.count").tag("datasource", "default").counter());
+    }
+
     // This is why DbaaSMetricsRegistrar still catches IllegalArgumentException
     @Test
     void earlierFilterAcceptingMeterBypassesThisOne() {

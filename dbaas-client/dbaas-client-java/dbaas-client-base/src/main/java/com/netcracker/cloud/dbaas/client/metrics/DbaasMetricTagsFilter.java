@@ -17,16 +17,19 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
- * Keeps a DBaaS client meter out of the Prometheus registry when its name is already registered there with other tag keys.
+ * Keeps the Prometheus registry free of same-named meters with different tag keys and moves Quarkus's own
+ * {@code agroal.*} meters to {@code quarkus.agroal.*}.
  * <p>
- * Tags of these meters depend on the database classifier, and Prometheus in Quarkus 3.34+ throws IllegalArgumentException
- * on different tag keys. Denying one meter in one registry leaves other meters and other registries working.
+ * Quarkus binds {@code agroal.*} with a {@code datasource} tag, DBaaS binds the same names with classifier tags, and
+ * Prometheus in Quarkus 3.34+ throws IllegalArgumentException on different tag keys. Renaming the Quarkus family lets
+ * both be exported; denying a conflicting meter in one registry leaves other meters and other registries working.
  */
 @Slf4j
 public class DbaasMetricTagsFilter implements MeterFilter {
 
     // The newer io.micrometer.prometheusmetrics registry accepts different tag keys since Micrometer 1.17, so it must keep them
     private static final String STRICT_REGISTRY_CLASS = "io.micrometer.prometheus.PrometheusMeterRegistry";
+    private static final String QUARKUS_PREFIX = "quarkus.";
     private static final List<String> METRIC_PREFIXES = List.of("agroal.", "cassandra.", "opensearch_client_requests_seconds");
     private static final Set<MeterRegistry> FILTERED_REGISTRIES = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
@@ -50,6 +53,14 @@ public class DbaasMetricTagsFilter implements MeterFilter {
                 registry.config().meterFilter(new DbaasMetricTagsFilter(registry));
             }
         }
+    }
+
+    @Override
+    public Meter.Id map(Meter.Id id) {
+        if (id.getName().startsWith("agroal.") && id.getTag("datasource") != null) {
+            return id.withName(QUARKUS_PREFIX + id.getName());
+        }
+        return id;
     }
 
     @Override
