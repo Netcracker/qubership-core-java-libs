@@ -8,7 +8,8 @@ import javax.net.ssl.SSLContext;
 import javax.net.ssl.X509KeyManager;
 import javax.net.ssl.X509TrustManager;
 import java.security.KeyStore;
-import java.util.Comparator;
+import java.util.Iterator;
+import java.util.NoSuchElementException;
 import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
 
@@ -36,15 +37,22 @@ public class TlsUtils {
     /**
      * Chooses the TlsConfig with the highest priority.
      * <p>
-     * Providers visible to the classloader that defined this class are always considered, and failures there are
-     * fatal, as before. Providers visible only through the thread context classloader are added as well, but
-     * they are ignored if they cannot be loaded as a TlsConfig of this library (e.g. when their TlsConfig type comes
-     * from another classloader). On equal priority the provider from the defining classloader wins.
+     * Providers visible to the classloader that defined this class are always considered, and any failure to load
+     * them is fatal. Providers visible through the thread context classloader (or the system classloader when the
+     * context classloader is null) are considered as well. A context provider whose TlsConfig type comes from a
+     * different classloader is logged and skipped; other context-provider failures, such as a provider that cannot
+     * be instantiated, are propagated so a broken provider cannot silently fall back to DefaultTlsConfig. On equal
+     * priority the provider from the defining classloader wins.
+     * <p>
+     * The context classloader is sampled once when TlsUtils is initialized.
      */
     static TlsConfig selectTlsConfig(ClassLoader owner, ClassLoader contextLoader) {
-        TlsConfig best = findHighestPriority(owner);
-        if (contextLoader != null && contextLoader != owner) {
-            TlsConfig fromContext = tryFindHighestPriority(contextLoader);
+        TlsConfig best = findHighestPriority(owner, false);
+        ClassLoader effectiveContextLoader = contextLoader != null
+                ? contextLoader
+                : ClassLoader.getSystemClassLoader();
+        if (effectiveContextLoader != null && effectiveContextLoader != owner) {
+            TlsConfig fromContext = findHighestPriority(effectiveContextLoader, true);
             if (fromContext != null && (best == null || fromContext.priority() > best.priority())) {
                 best = fromContext;
             }
@@ -52,22 +60,33 @@ public class TlsUtils {
         return best;
     }
 
-    private static TlsConfig findHighestPriority(ClassLoader classLoader) {
-        return ServiceLoader.load(TlsConfig.class, classLoader)
-                .stream()
-                .map(ServiceLoader.Provider::get)
-                .max(Comparator.comparingInt(TlsConfig::priority))
-                .orElse(null);
+    private static TlsConfig findHighestPriority(ClassLoader classLoader, boolean ignoreIncompatibleProviders) {
+        TlsConfig best = null;
+        Iterator<TlsConfig> iterator = ServiceLoader.load(TlsConfig.class, classLoader).iterator();
+        while (true) {
+            TlsConfig candidate;
+            try {
+                candidate = iterator.next();
+            } catch (NoSuchElementException e) {
+                return best;
+            } catch (ServiceConfigurationError e) {
+                if (ignoreIncompatibleProviders && isIncompatibleProvider(e)) {
+                    log.warn("Ignoring incompatible TlsConfig provider visible through classloader {}", classLoader, e);
+                    continue;
+                }
+                log.error("Failed to load a TlsConfig provider through classloader {}", classLoader, e);
+                throw e;
+            }
+            if (best == null || candidate.priority() > best.priority()) {
+                best = candidate;
+            }
+        }
     }
 
-    private static TlsConfig tryFindHighestPriority(ClassLoader classLoader) {
-        try {
-            return findHighestPriority(classLoader);
-        } catch (ServiceConfigurationError e) {
-            log.warn("Ignoring TlsConfig providers visible through the thread context classloader: {}",
-                    e.getMessage());
-            return null;
-        }
+    private static boolean isIncompatibleProvider(ServiceConfigurationError error) {
+        return error.getCause() == null
+                && error.getMessage() != null
+                && error.getMessage().contains("not a subtype");
     }
 
     public static SSLContext createSSLContext(KeyStore trustStore, KeyStore keyStore, String keyPassword) {

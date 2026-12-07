@@ -11,9 +11,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.Enumeration;
+import java.util.ServiceConfigurationError;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class TlsUtilsSelectionTest {
 
@@ -38,7 +42,7 @@ class TlsUtilsSelectionTest {
         // Child-first for ContextOnlyTlsConfig, parent-first for everything else: the provider is only
         // registered for this loader, and it is a TlsConfig of the same type as the owner's.
         ClassLoader context = new ServicesOverrideClassLoader(new URL[]{codeLocation(ContextOnlyTlsConfig.class)},
-                owner, servicesFile(ContextOnlyTlsConfig.class), true);
+                owner, servicesFile(ContextOnlyTlsConfig.class), Set.of(ContextOnlyTlsConfig.class.getName()));
 
         TlsConfig selected = TlsUtils.selectTlsConfig(owner, context);
 
@@ -54,7 +58,7 @@ class TlsUtilsSelectionTest {
         // "not a subtype" situation. Such providers must be ignored and the owner's provider must be used.
         ClassLoader context = new ServicesOverrideClassLoader(
                 new URL[]{codeLocation(TlsConfig.class), codeLocation(ContextOnlyTlsConfig.class)},
-                null, servicesFile(ContextOnlyTlsConfig.class), true);
+                null, servicesFile(ContextOnlyTlsConfig.class), Set.of(ContextOnlyTlsConfig.class.getName()));
 
         TlsConfig selected = TlsUtils.selectTlsConfig(owner, context);
 
@@ -63,11 +67,58 @@ class TlsUtilsSelectionTest {
     }
 
     @Test
-    void nullContextLoaderUsesOwnerProviders() {
+    void usesCompatibleContextProviderWhenAnotherContextProviderIsIncompatible() throws IOException {
+        ClassLoader owner = TlsUtils.class.getClassLoader();
+        // One context provider has its own TlsConfig type (incompatible), the other is loaded from the owner
+        // (compatible). The incompatible provider is listed first so the test fails if its error aborts the scan.
+        ClassLoader context = new ServicesOverrideClassLoader(
+                new URL[]{codeLocation(TlsConfig.class), codeLocation(IncompatibleTlsConfig.class)},
+                owner,
+                servicesFile(IncompatibleTlsConfig.class, ContextOnlyTlsConfig.class),
+                Set.of(TlsConfig.class.getName(), TestTlsConfig.class.getName(),
+                        IncompatibleTlsConfig.class.getName()));
+
+        TlsConfig selected = TlsUtils.selectTlsConfig(owner, context);
+
+        assertEquals(ContextOnlyTlsConfig.class.getName(), selected.getClass().getName());
+        assertEquals(200, selected.priority());
+    }
+
+    @Test
+    void propagatesInstantiationFailuresFromContextProvider() throws IOException {
+        ClassLoader owner = TlsUtils.class.getClassLoader();
+        ClassLoader context = new ServicesOverrideClassLoader(
+                new URL[]{}, owner, servicesFile(BrokenTlsConfig.class), Set.of());
+
+        ServiceConfigurationError error = assertThrows(ServiceConfigurationError.class,
+                () -> TlsUtils.selectTlsConfig(owner, context));
+
+        assertNotNull(error.getCause());
+        assertInstanceOf(IllegalStateException.class, error.getCause());
+    }
+
+    @Test
+    void keepsDefiningLoaderProviderOnEqualPriority() throws IOException {
+        ClassLoader owner = TlsUtils.class.getClassLoader();
+        ClassLoader context = new ServicesOverrideClassLoader(
+                new URL[]{codeLocation(ContextEqualPriorityTlsConfig.class)},
+                owner,
+                servicesFile(ContextEqualPriorityTlsConfig.class),
+                Set.of());
+
+        TlsConfig selected = TlsUtils.selectTlsConfig(owner, context);
+
+        assertEquals(TestTlsConfig.class, selected.getClass());
+        assertEquals(100, selected.priority());
+    }
+
+    @Test
+    void nullContextLoaderFallsBackToSystemAndKeepsOwnerProvider() {
         ClassLoader owner = TlsUtils.class.getClassLoader();
 
         TlsConfig selected = TlsUtils.selectTlsConfig(owner, null);
 
+        assertEquals(TestTlsConfig.class, selected.getClass());
         assertEquals(100, selected.priority());
     }
 
@@ -75,24 +126,28 @@ class TlsUtilsSelectionTest {
         return type.getProtectionDomain().getCodeSource().getLocation();
     }
 
-    private URL servicesFile(Class<?> provider) throws IOException {
+    private URL servicesFile(Class<?>... providers) throws IOException {
         Path file = Files.createTempFile(tempDir, "services", ".txt");
-        Files.write(file, provider.getName().getBytes(StandardCharsets.UTF_8));
+        StringBuilder content = new StringBuilder();
+        for (Class<?> provider : providers) {
+            content.append(provider.getName()).append('\n');
+        }
+        Files.writeString(file, content, StandardCharsets.UTF_8);
         return file.toUri().toURL();
     }
 
     /**
-     * Exposes a services file only for TlsConfig and, optionally, defines {@link ContextOnlyTlsConfig} itself
-     * (child-first) so that it is a separate class from the owner's copy when no parent is given.
+     * Exposes a services file only for TlsConfig and optionally loads selected classes child-first, so a provider
+     * can be defined by this loader rather than by the owner's loader.
      */
     private static final class ServicesOverrideClassLoader extends URLClassLoader {
         private final URL services;
-        private final boolean childFirstProvider;
+        private final Set<String> childFirstClasses;
 
-        ServicesOverrideClassLoader(URL[] urls, ClassLoader parent, URL services, boolean childFirstProvider) {
+        ServicesOverrideClassLoader(URL[] urls, ClassLoader parent, URL services, Set<String> childFirstClasses) {
             super(urls, parent);
             this.services = services;
-            this.childFirstProvider = childFirstProvider;
+            this.childFirstClasses = Set.copyOf(childFirstClasses);
         }
 
         @Override
@@ -105,7 +160,7 @@ class TlsUtilsSelectionTest {
 
         @Override
         protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
-            if (childFirstProvider && name.equals(ContextOnlyTlsConfig.class.getName())) {
+            if (childFirstClasses.contains(name)) {
                 synchronized (getClassLoadingLock(name)) {
                     Class<?> loaded = findLoadedClass(name);
                     if (loaded == null) {
