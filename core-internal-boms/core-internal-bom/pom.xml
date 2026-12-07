@@ -44,11 +44,11 @@
         <jandex.version>3.6.0</jandex.version>
 
         <!-- Jackson -->
-        <jackson-bom.version>2.21.7</jackson-bom.version>
+        <jackson-bom.version>2.21.8</jackson-bom.version>
 
         <!-- Metrics -->
         <!-- Spring Boot 4.1.2: 1.17.2 | Quarkus 3.40.1.1: 1.17.1 -->
-        <micrometer-bom.version>1.17.2</micrometer-bom.version>
+        <micrometer-bom.version>1.17.3</micrometer-bom.version>
 
         <!-- Annotations -->
         <!-- Spring Boot 4.1.2: not managed | Quarkus 3.40.1.1: 26.1.0 -->
@@ -115,7 +115,7 @@
         <kotlin-bom.version>2.3.21</kotlin-bom.version>
 
         <!-- Messaging -->
-        <rabbitmq.version>5.37.0</rabbitmq.version>
+        <rabbitmq.version>5.37.1</rabbitmq.version>
         <rabbitmq-mock.version>1.2.0</rabbitmq-mock.version>
         <!-- Spring Boot 4.1.2: 4.2.2 | Quarkus 3.40.1.1: 4.2.1. Follows Spring, unlike the pins above:
              spring-kafka-test 4.1.0 calls ConfigDef$ValidList.anyNonDuplicateValues, added in Kafka 4.2.x, so
@@ -129,7 +129,7 @@
         <mockito.version>5.23.0</mockito.version>
         <!-- Spring Boot 4.1.2: 1.18.15 | Quarkus 3.40.1.1: 1.18.8. Kept on the branch Mockito 5.21.0 was built
              against; revisit together with mockito.version. -->
-        <byte-buddy.version>1.18.15</byte-buddy.version>
+        <byte-buddy.version>1.18.17</byte-buddy.version>
         <!-- Spring Boot 4.1.2: 3.0 | Quarkus 3.40.1.1: 2.2. REST Assured on the Quarkus side needs 2.x. -->
         <hamcrest.version>2.2</hamcrest.version>
         <assertj.version>3.27.7</assertj.version>
