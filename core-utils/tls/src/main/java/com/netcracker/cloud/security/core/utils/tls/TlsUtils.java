@@ -9,7 +9,6 @@ import javax.net.ssl.X509KeyManager;
 import javax.net.ssl.X509TrustManager;
 import java.security.KeyStore;
 import java.util.Iterator;
-import java.util.NoSuchElementException;
 import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
 
@@ -27,7 +26,7 @@ public class TlsUtils {
         TlsConfig tlsConfig = selectTlsConfig(TlsUtils.class.getClassLoader(),
                 Thread.currentThread().getContextClassLoader());
         if (tlsConfig == null) {
-            throw new Error("Service loader failed to load TlsConfig service");
+            throw new TlsInitializationException("Service loader failed to load TlsConfig service");
         }
         log.info("Using TlsConfig implementation {}", tlsConfig.getClass().getName());
         tlsConfig.load();
@@ -63,24 +62,24 @@ public class TlsUtils {
     private static TlsConfig findHighestPriority(ClassLoader classLoader, boolean ignoreIncompatibleProviders) {
         TlsConfig best = null;
         Iterator<TlsConfig> iterator = ServiceLoader.load(TlsConfig.class, classLoader).iterator();
-        while (true) {
+        while (iterator.hasNext()) {
             TlsConfig candidate;
             try {
                 candidate = iterator.next();
-            } catch (NoSuchElementException e) {
-                return best;
             } catch (ServiceConfigurationError e) {
                 if (ignoreIncompatibleProviders && isIncompatibleProvider(e)) {
                     log.warn("Ignoring incompatible TlsConfig provider visible through classloader {}", classLoader, e);
                     continue;
                 }
-                log.error("Failed to load a TlsConfig provider through classloader {}", classLoader, e);
-                throw e;
+                String message = "Failed to load a TlsConfig provider through classloader " + classLoader
+                        + ": " + e.getMessage();
+                throw new ServiceConfigurationError(message, e);
             }
             if (best == null || candidate.priority() > best.priority()) {
                 best = candidate;
             }
         }
+        return best;
     }
 
     private static boolean isIncompatibleProvider(ServiceConfigurationError error) {

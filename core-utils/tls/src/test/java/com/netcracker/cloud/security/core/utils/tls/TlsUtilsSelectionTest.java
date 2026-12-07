@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TlsUtilsSelectionTest {
 
@@ -93,8 +94,10 @@ class TlsUtilsSelectionTest {
         ServiceConfigurationError error = assertThrows(ServiceConfigurationError.class,
                 () -> TlsUtils.selectTlsConfig(owner, context));
 
-        assertNotNull(error.getCause());
-        assertInstanceOf(IllegalStateException.class, error.getCause());
+        assertNotNull(error.getMessage());
+        assertTrue(error.getMessage().contains("could not be instantiated"));
+        assertInstanceOf(ServiceConfigurationError.class, error.getCause());
+        assertInstanceOf(IllegalStateException.class, error.getCause().getCause());
     }
 
     @Test
