@@ -24,8 +24,7 @@ public class TlsUtils {
                 .stream()
                 .map(ServiceLoader.Provider::get)
                 .max(Comparator.comparingInt(TlsConfig::priority))
-                .orElseThrow(() -> new TlsInitializationException(
-                        "Service loader failed to load TlsConfig service: " + loader.getClass().getName()));
+                .orElseThrow(()->new Error("Service loader failed to load TlsConfig service: " + loader.getClass().getName()));
 
         tlsConfig.load();
         return tlsConfig;
