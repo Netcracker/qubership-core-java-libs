@@ -2,11 +2,13 @@ package com.netcracker.cloud.security.core.utils.tls;
 
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Method;
+import java.lang.reflect.Field;
 import java.net.URL;
 import java.net.URLClassLoader;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 class TlsUtilsClassLoaderTest {
 
@@ -30,9 +32,13 @@ class TlsUtilsClassLoaderTest {
                 thread.setContextClassLoader(conflictingContextLoader);
 
                 Class<?> tlsUtils = Class.forName(TlsUtils.class.getName(), true, definingLoader);
-                Method getSslContext = tlsUtils.getMethod("getSslContext");
+                Field instance = tlsUtils.getDeclaredField("INSTANCE");
+                instance.setAccessible(true);
+                Object selected = instance.get(null);
 
-                assertNotNull(getSslContext.invoke(null));
+                assertNotNull(selected);
+                assertEquals(TestTlsConfig.class.getName(), selected.getClass().getName());
+                assertSame(definingLoader, selected.getClass().getClassLoader());
             } finally {
                 thread.setContextClassLoader(originalContextLoader);
             }
