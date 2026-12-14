@@ -1,6 +1,8 @@
 package com.netcracker.cloud.security.core.utils.tls;
 
 import org.jetbrains.annotations.NotNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.X509KeyManager;
@@ -11,6 +13,8 @@ import java.util.ServiceLoader;
 
 @SuppressWarnings("UnusedReturnValue")
 public class TlsUtils {
+    // Declared before INSTANCE: static initializers run in textual order.
+    private static final Logger log = LoggerFactory.getLogger(TlsUtils.class);
     private static final TlsConfig INSTANCE = getTlsConfig();
 
     private TlsUtils() {
@@ -18,7 +22,7 @@ public class TlsUtils {
 
     @NotNull
     private static TlsConfig getTlsConfig() {
-        ServiceLoader<TlsConfig> loader = ServiceLoader.load(TlsConfig.class);
+        ServiceLoader<TlsConfig> loader = ServiceLoader.load(TlsConfig.class, TlsUtils.class.getClassLoader());
 
         TlsConfig tlsConfig = loader
                 .stream()
@@ -26,6 +30,8 @@ public class TlsUtils {
                 .max(Comparator.comparingInt(TlsConfig::priority))
                 .orElseThrow(()->new Error("Service loader failed to load TlsConfig service: " + loader.getClass().getName()));
 
+        log.debug("Selected TlsConfig provider {} from classloader {}",
+                tlsConfig.getClass().getName(), tlsConfig.getClass().getClassLoader());
         tlsConfig.load();
         return tlsConfig;
     }
