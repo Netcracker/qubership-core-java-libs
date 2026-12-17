@@ -23,7 +23,8 @@ public class LocalHostAddressGenerator {
         try {
             // disable DNS cache
             java.security.Security.setProperty("networkaddress.cache.ttl", "0");
-            // only init once — beforeAll calls this for every test class
+            // beforeAll calls setup() for every test class. Rewinding would hand a released
+            // address to another host, and OkHttp redials the IP stored on its pooled route.
             if (currentIp == null) {
                 currentIp = InetAddress.getByName("127.0.0.1");
             }
@@ -84,18 +85,8 @@ public class LocalHostAddressGenerator {
         };
     }
 
-    // Keep host->IP across port-forward close so OkHttp doesn't hit the wrong gateway
-    // after IPs get reshuffled between test classes.
     public static synchronized void cleanup(String host, Supplier<Boolean> shouldCleanup) {
-        // intentionally not removing from hostAddressMap
-    }
-
-    // Force a new IP for this host (e.g. after BindException). Old IPs are not reused.
-    public static synchronized void evict(String host) {
-        InetAddress removed = hostAddressMap.remove(host);
-        if (removed != null) {
-            log.info("Evicted IP '{}' for host '{}'", removed.getHostAddress(), host);
-        }
+        if (shouldCleanup.get()) hostAddressMap.remove(host);
     }
 
     /**
@@ -110,6 +101,5 @@ public class LocalHostAddressGenerator {
      */
     static synchronized void cleanupAll() {
         hostAddressMap.clear();
-        currentIp = null;
     }
 }

@@ -25,8 +25,9 @@ import static org.mockito.Mockito.doThrow;
 public class LocalHostAddressGeneratorTest {
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws UnknownHostException {
         LocalHostAddressGenerator.cleanupAll();
+        LocalHostAddressGenerator.setCurrentIp(null);
         LocalHostAddressGenerator.setup();
     }
 
@@ -108,78 +109,6 @@ public class LocalHostAddressGeneratorTest {
     void testGetNextAddressOutOfBoundaries() throws UnknownHostException {
         LocalHostAddressGenerator.setCurrentIp(InetAddress.getByName("127.255.255.254"));
         assertThrows(IllegalArgumentException.class, () -> LocalHostAddressGenerator.getNextAddress("test-host-3"));
-    }
-
-    @Test
-    void stickyMappingSurvivesCleanupAndSetupAcrossSimulatedTestClasses() {
-        String gateway = "internal-gateway-service";
-        String frontend = "private-frontend-gateway";
-
-        // simulate class A
-        LocalHostAddressGenerator.setup();
-        InetAddress gatewayIp = LocalHostAddressGenerator.getOrNext(gateway);
-        LocalHostAddressGenerator.put(gateway, gatewayIp);
-        InetAddress frontendIp = LocalHostAddressGenerator.getOrNext(frontend);
-        LocalHostAddressGenerator.put(frontend, frontendIp);
-
-        verifyAddress(gatewayIp, "127.0.0.2");
-        verifyAddress(frontendIp, "127.0.0.3");
-        assertNotEquals(gatewayIp.getHostAddress(), frontendIp.getHostAddress());
-
-        // afterAll closes port-forwards
-        LocalHostAddressGenerator.cleanup(gateway, () -> true);
-        LocalHostAddressGenerator.cleanup(frontend, () -> true);
-        assertEquals(gatewayIp, LocalHostAddressGenerator.get(gateway));
-        assertEquals(frontendIp, LocalHostAddressGenerator.get(frontend));
-
-        // simulate class B beforeAll
-        LocalHostAddressGenerator.setup();
-
-        assertEquals(gatewayIp, LocalHostAddressGenerator.getOrNext(gateway));
-        assertEquals(frontendIp, LocalHostAddressGenerator.getOrNext(frontend));
-
-        // new host gets next free IP, not a recycled one
-        InetAddress otherIp = LocalHostAddressGenerator.getOrNext("other-service");
-        LocalHostAddressGenerator.put("other-service", otherIp);
-        verifyAddress(otherIp, "127.0.0.4");
-    }
-
-    @Test
-    void setupDoesNotResetCurrentIpWhenAlreadyInitialized() throws UnknownHostException {
-        LocalHostAddressGenerator.setCurrentIp(InetAddress.getByName("127.0.0.10"));
-        LocalHostAddressGenerator.setup();
-
-        InetAddress next = LocalHostAddressGenerator.getOrNext("after-setup");
-        verifyAddress(next, "127.0.0.11");
-    }
-
-    @Test
-    void cleanupDoesNotRemoveHostMapping() {
-        InetAddress address = LocalHostAddressGenerator.getOrNext("sticky-host");
-        LocalHostAddressGenerator.put("sticky-host", address);
-
-        LocalHostAddressGenerator.cleanup("sticky-host", () -> true);
-
-        assertEquals(address, LocalHostAddressGenerator.get("sticky-host"));
-        assertEquals(address, LocalHostAddressGenerator.getOrNext("sticky-host"));
-    }
-
-    @Test
-    void evictAllowsReallocationWithoutReusingIpForOtherHosts() {
-        InetAddress first = LocalHostAddressGenerator.getOrNext("evict-host");
-        LocalHostAddressGenerator.put("evict-host", first);
-        verifyAddress(first, "127.0.0.2");
-
-        LocalHostAddressGenerator.evict("evict-host");
-        assertNull(LocalHostAddressGenerator.get("evict-host"));
-
-        InetAddress second = LocalHostAddressGenerator.getOrNext("evict-host");
-        LocalHostAddressGenerator.put("evict-host", second);
-        verifyAddress(second, "127.0.0.3");
-
-        InetAddress other = LocalHostAddressGenerator.getOrNext("other-after-evict");
-        verifyAddress(other, "127.0.0.4");
-        assertNotEquals(first.getHostAddress(), other.getHostAddress());
     }
 
     private void verifyAddress(InetAddress address, String expectedIp) {

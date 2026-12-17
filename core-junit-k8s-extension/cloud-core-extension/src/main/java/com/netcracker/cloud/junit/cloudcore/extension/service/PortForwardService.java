@@ -68,8 +68,6 @@ public class PortForwardService {
                     if (!(e.getCause() instanceof BindException)) {
                         throw e;
                     }
-                    // sticky IP may still be bound; drop it and try next
-                    LocalHostAddressGenerator.evict(host);
                 }
             } while (portForward == null);
             LocalHostAddressGenerator.put(host, inetAddress);
