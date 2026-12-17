@@ -26,6 +26,8 @@ public class LocalHostAddressGeneratorTest {
 
     @BeforeEach
     void setUp() {
+        LocalHostAddressGenerator.cleanupAll();
+        LocalHostAddressGenerator.setCurrentIp(null);
         LocalHostAddressGenerator.setup();
     }
 

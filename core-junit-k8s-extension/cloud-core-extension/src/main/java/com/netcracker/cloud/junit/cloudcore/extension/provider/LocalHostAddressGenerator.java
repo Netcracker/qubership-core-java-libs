@@ -23,7 +23,11 @@ public class LocalHostAddressGenerator {
         try {
             // disable DNS cache
             java.security.Security.setProperty("networkaddress.cache.ttl", "0");
-            currentIp = InetAddress.getByName("127.0.0.1");
+            // beforeAll calls setup() for every test class. Rewinding would hand a released
+            // address to another host, and OkHttp redials the IP stored on its pooled route.
+            if (currentIp == null) {
+                currentIp = InetAddress.getByName("127.0.0.1");
+            }
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
