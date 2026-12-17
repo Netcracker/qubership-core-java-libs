@@ -25,7 +25,9 @@ import static org.mockito.Mockito.doThrow;
 public class LocalHostAddressGeneratorTest {
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws UnknownHostException {
+        LocalHostAddressGenerator.cleanupAll();
+        LocalHostAddressGenerator.setCurrentIp(null);
         LocalHostAddressGenerator.setup();
     }
 
