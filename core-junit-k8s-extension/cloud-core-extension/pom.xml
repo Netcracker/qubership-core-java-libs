@@ -115,6 +115,9 @@
                             <goal>prepare-agent</goal>
                             <goal>report</goal>
                         </goals>
+                        <configuration>
+                            <sessionId>cloud-core-extension</sessionId>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
