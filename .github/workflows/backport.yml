@@ -1,0 +1,14 @@
+name: Backport
+
+on:
+  pull_request:
+    types: [ closed, labeled ]
+    branches: [ main ]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  backport:
+    uses: Netcracker/qubership-core-infra/.github/workflows/generic-backport.yaml@47fd91d000bad8e18583aa4fed286f1c3578426d # PR #525
