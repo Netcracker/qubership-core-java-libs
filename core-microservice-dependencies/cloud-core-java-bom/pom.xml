@@ -19,7 +19,7 @@
     </licenses>
 
     <properties>
-        <!-- Spring Boot 4.1.2: 1.17.2 | Quarkus 3.33.5: 1.16.7 -->
+        <!-- Spring Boot 4.1.4: 1.17.4 | Quarkus 3.33.5: 1.16.7. Stays at 1.17.2, already above the Quarkus minimum. -->
         <io.micrometer.verion>1.17.2</io.micrometer.verion>
         <java.version>21</java.version>
         <cloud-core.core-mongo-evolution.version>8.2.10</cloud-core.core-mongo-evolution.version>
