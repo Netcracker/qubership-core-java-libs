@@ -13,18 +13,22 @@ import com.netcracker.cloud.dbaas.client.exceptions.DbaasException;
 import com.netcracker.cloud.dbaas.client.exceptions.DbaasUnavailableException;
 import com.netcracker.cloud.dbaas.client.management.DatabaseConfig;
 import com.netcracker.cloud.dbaas.client.service.ClassifierChecker;
+import dev.failsafe.Failsafe;
+import dev.failsafe.RetryPolicy;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.Map;
-import java.util.function.Function;
+import java.util.concurrent.TimeUnit;
 
 import static com.netcracker.cloud.dbaas.client.DbaasClientApiConst.*;
 
 @Slf4j
 public class DbaaSClientOkHttpImpl implements DbaasClient {
+    static final Duration DEFAULT_RETRY_TIMEOUT = Duration.ofMinutes(5);
 
     private static final MediaType JSON = MediaType.parse("application/json");
 
@@ -36,11 +40,18 @@ public class DbaaSClientOkHttpImpl implements DbaasClient {
     private OkHttpClient client;
     private String address;
     private final ClassifierChecker classifierChecker;
+    private final RetryPolicy<Response> databaseCreationPolicy;
 
     public DbaaSClientOkHttpImpl(String address, OkHttpClient client) {
+        this(address, client, DEFAULT_RETRY_TIMEOUT);
+    }
+
+    DbaaSClientOkHttpImpl(String address, OkHttpClient client,
+                          Duration retryTimeout) {
         this.address = address;
         this.client = client == null ? buildDefaultClient() : client;
         classifierChecker = new ClassifierChecker();
+        this.databaseCreationPolicy = createRetryPolicy(retryTimeout);
     }
 
     void checkDbaaSApiVersion(String address) {
@@ -65,7 +76,6 @@ public class DbaaSClientOkHttpImpl implements DbaasClient {
 
     public static OkHttpClient buildDefaultClient() {
         return new OkHttpClient.Builder()
-                .addInterceptor(HttpErrorRetrier.forProvisioning())
                 .build();
     }
 
@@ -81,7 +91,7 @@ public class DbaaSClientOkHttpImpl implements DbaasClient {
         try (Response response = client.newCall(req).execute()) {
             if (!response.isSuccessful()) {
                 checkDbaaSApiVersion(address);
-                String responseBody = response.body() != null ? response.body().string() : null;
+                String responseBody = readBody(response);
                 String message = "Failed to get from " + url + " with code " + response.code() +
                         (responseBody != null ? (" and body: " + responseBody) : "");
                 log.error(message);
@@ -112,17 +122,9 @@ public class DbaaSClientOkHttpImpl implements DbaasClient {
             Request req = new Request.Builder()
                     .url(url)
                     .put(RequestBody.create(JSON, JACK.writeValueAsBytes(body))).build();
-            try (Response response = client.newCall(req).execute()) {
-                // HttpStatus Accepted(202) means that database was requested but not ready yet
-                int code = response.code();
-                if ((code != 200) && (code != 201)) {
-                    checkDbaaSApiVersion(address);
-                    return doRetryRequest(url, req, onDatabaseCreate(databaseClass, body, url));
-                }
-                return JACK.readValue(response.body().byteStream(), databaseClass);
+            try (Response response = executeWithRetries(req)) {
+                return processResponse(response, databaseClass, body, url);
             }
-        } catch (DbaasException exc) {
-            throw exc;
         } catch (JsonProcessingException e) {
             log.error(MARSHALLING_FAILED + url, e);
             throw new DbaasException(e);
@@ -132,59 +134,40 @@ public class DbaaSClientOkHttpImpl implements DbaasClient {
         }
     }
 
-    private <D> Function<Response, D> onDatabaseCreate(Class<? extends D> databaseClass, DatabaseCreateRequest body, String url) {
-        return responseAfterRetry -> {
-            ResponseBody responseBody = responseAfterRetry.body();
-            if (responseBody != null) {
-                try {
-                    return JACK.readValue(responseBody.byteStream(), databaseClass);
-                } catch (IOException e) {
-                    log.error(MARSHALLING_FAILED + url, e);
-                    throw new DbaasException(e);
-                }
-            }
-            String message = "Failed to get database: "
-                    + body + " . Http code: " + responseAfterRetry.code();
+    private static <T, D extends AbstractDatabase<T>> D processResponse(Response response, Class<? extends D> databaseClass,
+                                                                        DatabaseCreateRequest createRequest, String url) throws IOException {
+        int code = response.code();
+        if (code == 202) {
+            String message = String.format("DBaaS is still creating the database (HTTP 202): the retries are over for classifier: %s, type: %s%s. Request url: %s",
+                    createRequest.getClassifier(), createRequest.getType(), getUserRole(createRequest), url);
             log.error(message);
             throw new DbaasException(message);
-        };
+        }
+        if (!response.isSuccessful()) {
+            String responseBody = readBody(response);
+            String message = String.format("Failed to create database with classifier: %s, type: %s%s. Request url: %s and response code: %s%s",
+                    createRequest.getClassifier(), createRequest.getType(), getUserRole(createRequest), url, code,
+                    responseBody != null ? " and body: " + responseBody : "");
+            log.error(message);
+            throw new DbaasException(message);
+        }
+        return JACK.readValue(response.body().byteStream(), databaseClass);
+    }
+
+    private static String getUserRole(DatabaseCreateRequest createRequest) {
+        String userRole = createRequest.getUserRole();
+        return userRole == null || userRole.isBlank() ? "" : ", userRole: " + userRole;
+    }
+
+    private static String readBody(Response response) throws IOException {
+        ResponseBody body = response.body();
+        return body != null ? body.string() : null;
     }
 
     @Override
     public <T, D extends AbstractDatabase<T>> D getOrCreateDatabase(DatabaseType<T, D> type, String namespace, Map<String, Object> classifier) throws DbaasException, DbaasUnavailableException {
         return getOrCreateDatabase(type, namespace, classifier, DatabaseConfig.builder().build());
     }
-
-    private @Nullable <T extends Object> T doRetryRequest(String url, Request req,
-                                                          Function<Response, T> onSuccess) throws IOException {
-        log.debug("Database was requested but not ready yet.");
-        int retriesAmount = 10;
-        long retriesDelaySeconds = 1;
-        for (int i = 0; i <= retriesAmount; i++) {
-            if (i == retriesAmount) {
-                break;
-            }
-            try (Response checkDbIsReadyResponse = client.newCall(req).execute()) {
-                if (checkDbIsReadyResponse.code() == 202) {
-                    log.debug("Database was requested but not ready yet. Retrying");
-                } else if (checkDbIsReadyResponse.isSuccessful()) {
-                    return onSuccess.apply(checkDbIsReadyResponse);
-                } else {
-                    log.error("Failed to put to " + url + " with code " + checkDbIsReadyResponse.code() + ". Retrying");
-                }
-                Thread.sleep(retriesDelaySeconds * 1000);
-            } catch (InterruptedException e) {
-                log.error("Failed during timeout when sending request to " + url, e);
-                Thread.currentThread().interrupt();
-                throw new DbaasException(e);
-            }
-        }
-
-        String message = "Has reached maximum number of retries amount";
-        log.error(message);
-        throw new DbaasException(message);
-    }
-
 
     @Override
     @Nullable
@@ -207,11 +190,11 @@ public class DbaaSClientOkHttpImpl implements DbaasClient {
                 // HttpStatus Accepted(202) means that database was requested but not ready yet
                 if (!response.isSuccessful()) {
                     checkDbaaSApiVersion(address);
-                    String responseBody = response.body() != null ? response.body().string() : null;
+                    String responseBody = readBody(response);
                     String message = "Failed get database with classifier: " + classifier + " and type: " + type + " .Url: " + url + " code " + response.code() +
                             (responseBody != null ? (" and body: " + responseBody) : "");
                     log.error(message);
-                    if (response.code() == 404 ) return null;
+                    if (response.code() == 404) return null;
                     throw new DbaasException(message);
                 }
                 return JACK.readValue(response.body().byteStream(), databaseClass);
@@ -233,5 +216,24 @@ public class DbaaSClientOkHttpImpl implements DbaasClient {
                                                               Map<String, Object> classifier) throws DbaasException, DbaasUnavailableException {
         D database = getDatabase(type, namespace, userRole, classifier);
         return database != null ? database.getConnectionProperties() : null;
+    }
+
+    private Response executeWithRetries(Request req) {
+        return Failsafe.with(databaseCreationPolicy).get(() -> client.newCall(req).execute());
+    }
+
+    static RetryPolicy<Response> createRetryPolicy(Duration timeout) {
+        return RetryPolicy.<Response>builder()
+                .handleResultIf(response -> isRetryableStatus(response.code()))
+                .withBackoff(1, 30, TimeUnit.SECONDS.toChronoUnit(), 1.5)
+                .withMaxAttempts(-1)
+                .withMaxDuration(timeout)
+                .onRetry(event -> log.debug("Retrying database creation, attempt {} failed with {}",
+                        event.getAttemptCount(), event.getLastResult()))
+                .build();
+    }
+
+    static boolean isRetryableStatus(int code) {
+        return code == 202 || (code >= 500 && code <= 599);
     }
 }
