@@ -63,8 +63,7 @@ public class DbaaSClientOkHttpImplTest {
     @BeforeAll
     public static void init() throws IOException {
         okHttpClient = mockOkHttpClient();
-        dbaaSClientOkHttp = new DbaaSClientOkHttpImpl("http://test-ms:8080", okHttpClient,
-                DbaasClientFactory.databaseCreation(Duration.ofSeconds(2)));
+        dbaaSClientOkHttp = new DbaaSClientOkHttpImpl("http://test-ms:8080", okHttpClient, Duration.ofSeconds(2));
     }
 
     private static OkHttpClient mockOkHttpClient() throws IOException {

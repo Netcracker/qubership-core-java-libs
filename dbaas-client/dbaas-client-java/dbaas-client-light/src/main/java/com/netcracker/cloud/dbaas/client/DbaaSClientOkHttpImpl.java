@@ -20,12 +20,15 @@ import okhttp3.*;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 import static com.netcracker.cloud.dbaas.client.DbaasClientApiConst.*;
 
 @Slf4j
 public class DbaaSClientOkHttpImpl implements DbaasClient {
+    static final Duration DEFAULT_RETRY_TIMEOUT = Duration.ofMinutes(5);
 
     private static final MediaType JSON = MediaType.parse("application/json");
 
@@ -40,15 +43,15 @@ public class DbaaSClientOkHttpImpl implements DbaasClient {
     private final RetryPolicy<Response> databaseCreationPolicy;
 
     public DbaaSClientOkHttpImpl(String address, OkHttpClient client) {
-        this(address, client, DbaasClientFactory.databaseCreation(DbaasClientFactory.DEFAULT_TIMEOUT));
+        this(address, client, DEFAULT_RETRY_TIMEOUT);
     }
 
     DbaaSClientOkHttpImpl(String address, OkHttpClient client,
-                          RetryPolicy<Response> databaseCreationPolicy) {
+                          Duration retryTimeout) {
         this.address = address;
         this.client = client == null ? buildDefaultClient() : client;
         classifierChecker = new ClassifierChecker();
-        this.databaseCreationPolicy = databaseCreationPolicy;
+        this.databaseCreationPolicy = createRetryPolicy(retryTimeout);
     }
 
     void checkDbaaSApiVersion(String address) {
@@ -119,7 +122,7 @@ public class DbaaSClientOkHttpImpl implements DbaasClient {
             Request req = new Request.Builder()
                     .url(url)
                     .put(RequestBody.create(JSON, JACK.writeValueAsBytes(body))).build();
-            try (Response response = execute(req)) {
+            try (Response response = executeWithRetries(req)) {
                 return processResponse(response, databaseClass, body, url);
             }
         } catch (JsonProcessingException e) {
@@ -136,14 +139,14 @@ public class DbaaSClientOkHttpImpl implements DbaasClient {
         int code = response.code();
         if (code == 202) {
             String message = String.format("DBaaS is still creating the database (HTTP 202): the retries are over for classifier: %s, type: %s%s. Request url: %s",
-                    createRequest.getClassifier(), createRequest.getType(), userRolePart(createRequest), url);
+                    createRequest.getClassifier(), createRequest.getType(), getUserRole(createRequest), url);
             log.error(message);
             throw new DbaasException(message);
         }
         if (!response.isSuccessful()) {
             String responseBody = readBody(response);
             String message = String.format("Failed to create database with classifier: %s, type: %s%s. Request url: %s and response code: %s%s",
-                    createRequest.getClassifier(), createRequest.getType(), userRolePart(createRequest), url, code,
+                    createRequest.getClassifier(), createRequest.getType(), getUserRole(createRequest), url, code,
                     responseBody != null ? " and body: " + responseBody : "");
             log.error(message);
             throw new DbaasException(message);
@@ -151,7 +154,7 @@ public class DbaaSClientOkHttpImpl implements DbaasClient {
         return JACK.readValue(response.body().byteStream(), databaseClass);
     }
 
-    private static String userRolePart(DatabaseCreateRequest createRequest) {
+    private static String getUserRole(DatabaseCreateRequest createRequest) {
         String userRole = createRequest.getUserRole();
         return userRole == null || userRole.isBlank() ? "" : ", userRole: " + userRole;
     }
@@ -215,7 +218,22 @@ public class DbaaSClientOkHttpImpl implements DbaasClient {
         return database != null ? database.getConnectionProperties() : null;
     }
 
-    private Response execute(Request req) {
+    private Response executeWithRetries(Request req) {
         return Failsafe.with(databaseCreationPolicy).get(() -> client.newCall(req).execute());
+    }
+
+    static RetryPolicy<Response> createRetryPolicy(Duration timeout) {
+        return RetryPolicy.<Response>builder()
+                .handleResultIf(response -> isRetryableStatus(response.code()))
+                .withBackoff(1, 30, TimeUnit.SECONDS.toChronoUnit(), 1.5)
+                .withMaxAttempts(-1)
+                .withMaxDuration(timeout)
+                .onRetry(event -> log.debug("Retrying database creation, attempt {} failed with {}",
+                        event.getAttemptCount(), event.getLastResult()))
+                .build();
+    }
+
+    static boolean isRetryableStatus(int code) {
+        return code == 202 || (code >= 500 && code <= 599);
     }
 }
