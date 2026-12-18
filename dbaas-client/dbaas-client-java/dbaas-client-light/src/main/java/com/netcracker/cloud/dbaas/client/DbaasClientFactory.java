@@ -6,17 +6,16 @@ import com.netcracker.cloud.security.core.utils.k8s.AudienceName;
 import com.netcracker.cloud.security.core.utils.k8s.M2MAuthMode;
 import com.netcracker.cloud.security.core.utils.k8s.M2MClient;
 import com.netcracker.cloud.security.core.utils.tls.TlsUtils;
-import dev.failsafe.RetryPolicy;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.OkHttpClient;
-import okhttp3.Response;
 
 import java.time.Duration;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
+
+import static com.netcracker.cloud.dbaas.client.DbaaSClientOkHttpImpl.DEFAULT_RETRY_TIMEOUT;
 
 /**
  * Builds a {@link DbaasClient} that authorizes its own requests, as {@code M2M_AUTH_MODE} tells it to.
@@ -24,7 +23,6 @@ import java.util.function.UnaryOperator;
 @Slf4j
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class DbaasClientFactory {
-    static final Duration DEFAULT_TIMEOUT = Duration.ofMinutes(5);
 
     public static DbaasClient newDbaasClient() {
         return builder().build();
@@ -86,10 +84,6 @@ public final class DbaasClientFactory {
             return this;
         }
 
-        /**
-         * Longest the client waits for DBaaS to create a database: it keeps repeating the creation request while
-         * DBaaS answers 202 or any 5xx until this time runs out, {@link DbaasClientFactory#DEFAULT_TIMEOUT} by default
-         */
         public Builder retryTimeout(Duration retryTimeout) {
             this.retryTimeout = retryTimeout;
             return this;
@@ -98,7 +92,7 @@ public final class DbaasClientFactory {
         public DbaasClient build() {
             M2MAuthMode authMode = mode != null ? mode : M2MAuthMode.readFromEnv();
             DbaasApiAddress address = DbaasApiAddress.resolve(authMode, agentAddress, dbaasAddress);
-            Duration timeout = retryTimeout != null ? retryTimeout : DEFAULT_TIMEOUT;
+            Duration timeout = retryTimeout != null ? retryTimeout : DEFAULT_RETRY_TIMEOUT;
 
             OkHttpClient httpClient = M2MClient.builder()
                     .audience(AudienceName.DBAAS)
@@ -115,7 +109,7 @@ public final class DbaasClientFactory {
 
             log.info("DBaaS client sends requests to {} with {} authentication, database creation retries for up to {}",
                     address.url(), authMode, timeout);
-            return new DbaaSClientOkHttpImpl(address.url(), httpClient, databaseCreation(timeout));
+            return new DbaaSClientOkHttpImpl(address.url(), httpClient, timeout);
         }
 
         private Supplier<String> legacyToken(M2MAuthMode authMode) {
@@ -128,20 +122,5 @@ public final class DbaasClientFactory {
             M2MManager manager = M2MManager.loadPreferred();
             return () -> manager.getToken().getTokenValue();
         }
-    }
-
-    static RetryPolicy<Response> databaseCreation(Duration timeout) {
-        return RetryPolicy.<Response>builder()
-                .handleResultIf(response -> isRetryableStatus(response.code()))
-                .withBackoff(1, 30, TimeUnit.SECONDS.toChronoUnit(), 1.5)
-                .withMaxAttempts(-1)
-                .withMaxDuration(timeout)
-                .onRetry(event -> log.debug("Retrying database creation, attempt {} failed with {}",
-                        event.getAttemptCount(), event.getLastResult()))
-                .build();
-    }
-
-    static boolean isRetryableStatus(int code) {
-        return code == 202 || (code >= 500 && code <= 599);
     }
 }

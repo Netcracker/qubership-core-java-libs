@@ -51,8 +51,7 @@ class DbaaSClientOkHttpImplEnhancedTest {
                 .build();
         mockServer = startClientAndServer();
         dbaasAgentUrl = String.format(TEST_DBAAS_AGENT_URL_TEMPLATE, mockServer.getLocalPort());
-        dbaaSClientCommon = new DbaaSClientOkHttpImpl(dbaasAgentUrl, httpClient,
-                DbaasClientFactory.databaseCreation(Duration.ofSeconds(2)));
+        dbaaSClientCommon = new DbaaSClientOkHttpImpl(dbaasAgentUrl, httpClient, Duration.ofSeconds(2));
     }
 
     @AfterEach
