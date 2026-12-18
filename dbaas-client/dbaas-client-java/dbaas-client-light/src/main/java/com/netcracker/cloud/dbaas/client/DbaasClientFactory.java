@@ -88,7 +88,7 @@ public final class DbaasClientFactory {
 
         /**
          * Longest the client waits for DBaaS to create a database: it keeps repeating the creation request while
-         * DBaaS answers 202 or 503 until this time runs out
+         * DBaaS answers 202 or any 5xx until this time runs out, {@link DbaasClientFactory#DEFAULT_TIMEOUT} by default
          */
         public Builder retryTimeout(Duration retryTimeout) {
             this.retryTimeout = retryTimeout;
