@@ -116,9 +116,10 @@ class DbaasClientFactoryTest {
                 .retryTimeout(Duration.ofSeconds(5))
                 .build();
 
+        Map<String, Object> classifier = Map.of("microserviceName", "ms", "namespace", "test-ns", "scope", "service");
+
         long started = System.nanoTime();
-        assertThrows(DbaasException.class, () -> client.getOrCreateDatabase(PostgresDBType.INSTANCE, "test-ns",
-                Map.of("microserviceName", "ms", "namespace", "test-ns", "scope", "service")));
+        assertThrows(DbaasException.class, () -> client.getOrCreateDatabase(PostgresDBType.INSTANCE, "test-ns", classifier));
         long elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);
         assertTrue(elapsedMillis >= 1000 && elapsedMillis < 8000, "elapsed " + elapsedMillis + "ms");
     }
