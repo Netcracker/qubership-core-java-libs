@@ -91,9 +91,8 @@ public class DbaaSClientOkHttpImpl implements DbaasClient {
         try (Response response = client.newCall(req).execute()) {
             if (!response.isSuccessful()) {
                 checkDbaaSApiVersion(address);
-                String responseBody = readBody(response);
                 String message = "Failed to get from " + url + " with code " + response.code() +
-                        (responseBody != null ? (" and body: " + responseBody) : "");
+                        formatResponseBody(readBody(response));
                 log.error(message);
                 throw new DbaasException(message);
             }
@@ -144,10 +143,9 @@ public class DbaaSClientOkHttpImpl implements DbaasClient {
             throw new DbaasException(message);
         }
         if (!response.isSuccessful()) {
-            String responseBody = readBody(response);
             String message = String.format("Failed to create database with classifier: %s, type: %s%s. Request url: %s and response code: %s%s",
                     createRequest.getClassifier(), createRequest.getType(), getUserRole(createRequest), url, code,
-                    responseBody != null ? " and body: " + responseBody : "");
+                    formatResponseBody(readBody(response)));
             log.error(message);
             throw new DbaasException(message);
         }
@@ -190,9 +188,8 @@ public class DbaaSClientOkHttpImpl implements DbaasClient {
                 // HttpStatus Accepted(202) means that database was requested but not ready yet
                 if (!response.isSuccessful()) {
                     checkDbaaSApiVersion(address);
-                    String responseBody = readBody(response);
                     String message = "Failed get database with classifier: " + classifier + " and type: " + type + " .Url: " + url + " code " + response.code() +
-                            (responseBody != null ? (" and body: " + responseBody) : "");
+                            formatResponseBody(readBody(response));
                     log.error(message);
                     if (response.code() == 404) return null;
                     throw new DbaasException(message);
@@ -235,5 +232,9 @@ public class DbaaSClientOkHttpImpl implements DbaasClient {
 
     static boolean isRetryableStatus(int code) {
         return code == 202 || (code >= 500 && code <= 599);
+    }
+
+    private static String formatResponseBody(String responseBody) {
+        return responseBody != null ? (" and body: " + responseBody) : "";
     }
 }
