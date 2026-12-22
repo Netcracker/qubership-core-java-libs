@@ -122,20 +122,25 @@ public class DbaaSClientOkHttpImpl implements DbaasClient {
             Request req = new Request.Builder()
                     .url(url)
                     .put(RequestBody.create(JSON, JACK.writeValueAsBytes(body))).build();
-            try (Response response = executeWithRetries(req)) {
-                return processResponse(response, databaseClass, body, url);
-            } catch (FailsafeException e) {
-                if (e.getCause() != null && e.getCause() instanceof IOException io) {
-                    throw io;
-                }
-                throw e;
-            }
+            return executeCreateRequest(req, databaseClass, body, url);
         } catch (JsonProcessingException e) {
             log.error(MARSHALLING_FAILED + url, e);
             throw new DbaasException(e);
         } catch (IOException exc) {
             log.error(FAILED + url, exc);
             throw new DbaasException(exc);
+        }
+    }
+
+    private <T, D extends AbstractDatabase<T>> D executeCreateRequest(Request req, Class<? extends D> databaseClass,
+                                                                    DatabaseCreateRequest body, String url) throws IOException {
+        try (Response response = executeWithRetries(req)) {
+            return processResponse(response, databaseClass, body, url);
+        } catch (FailsafeException e) {
+            if (e.getCause() instanceof IOException io) {
+                throw io;
+            }
+            throw e;
         }
     }
 
