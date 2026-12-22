@@ -14,6 +14,7 @@ import com.netcracker.cloud.dbaas.client.exceptions.DbaasUnavailableException;
 import com.netcracker.cloud.dbaas.client.management.DatabaseConfig;
 import com.netcracker.cloud.dbaas.client.service.ClassifierChecker;
 import dev.failsafe.Failsafe;
+import dev.failsafe.FailsafeException;
 import dev.failsafe.RetryPolicy;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
@@ -123,6 +124,11 @@ public class DbaaSClientOkHttpImpl implements DbaasClient {
                     .put(RequestBody.create(JSON, JACK.writeValueAsBytes(body))).build();
             try (Response response = executeWithRetries(req)) {
                 return processResponse(response, databaseClass, body, url);
+            } catch (FailsafeException e) {
+                if (e.getCause() != null && e.getCause() instanceof IOException io) {
+                    throw io;
+                }
+                throw e;
             }
         } catch (JsonProcessingException e) {
             log.error(MARSHALLING_FAILED + url, e);
@@ -225,8 +231,13 @@ public class DbaaSClientOkHttpImpl implements DbaasClient {
                 .withBackoff(1, 30, TimeUnit.SECONDS.toChronoUnit(), 1.5)
                 .withMaxAttempts(-1)
                 .withMaxDuration(timeout)
-                .onRetry(event -> log.debug("Retrying database creation, attempt {} failed with {}",
-                        event.getAttemptCount(), event.getLastResult()))
+                .onRetry(event -> {
+                            log.debug("Retrying database creation, attempt {} failed with {}",
+                                    event.getAttemptCount(), event.getLastResult());
+                            Response response = event.getLastResult();
+                            response.close();
+                        }
+                )
                 .build();
     }
 
