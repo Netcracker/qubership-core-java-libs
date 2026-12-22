@@ -281,9 +281,10 @@ public class DbaaSClientOkHttpImplTest {
         final IOException ioException = new IOException("connection reset");
         when(okHttpClient.newCall(any())).thenReturn(call);
         when(call.execute()).thenThrow(ioException);
+        DatabaseConfig parameters = getDbCreateParameters();
 
         DbaasException exception = assertThrows(DbaasException.class,
-                () -> dbaaSClientOkHttp.getOrCreateDatabase(PostgresDBType.INSTANCE, TEST_NAMESPACE, classifier, getDbCreateParameters()));
+                () -> dbaaSClientOkHttp.getOrCreateDatabase(PostgresDBType.INSTANCE, TEST_NAMESPACE, classifier, parameters));
 
         assertSame(ioException, exception.getCause());
         verify(call, atLeast(1)).execute();
@@ -296,9 +297,10 @@ public class DbaaSClientOkHttpImplTest {
         final IllegalStateException failure = new IllegalStateException("unexpected failure");
         when(okHttpClient.newCall(any())).thenReturn(call);
         when(call.execute()).thenThrow(failure);
+        DatabaseConfig parameters = getDbCreateParameters();
 
         IllegalStateException exception = assertThrows(IllegalStateException.class,
-                () -> dbaaSClientOkHttp.getOrCreateDatabase(PostgresDBType.INSTANCE, TEST_NAMESPACE, classifier, getDbCreateParameters()));
+                () -> dbaaSClientOkHttp.getOrCreateDatabase(PostgresDBType.INSTANCE, TEST_NAMESPACE, classifier, parameters));
 
         assertSame(failure, exception);
         verify(call, atLeast(1)).execute();
@@ -311,9 +313,10 @@ public class DbaaSClientOkHttpImplTest {
         final FailsafeException failure = new FailsafeException();
         when(okHttpClient.newCall(any())).thenReturn(call);
         when(call.execute()).thenThrow(failure);
+        DatabaseConfig parameters = getDbCreateParameters();
 
         FailsafeException exception = assertThrows(FailsafeException.class,
-                () -> dbaaSClientOkHttp.getOrCreateDatabase(PostgresDBType.INSTANCE, TEST_NAMESPACE, classifier, getDbCreateParameters()));
+                () -> dbaaSClientOkHttp.getOrCreateDatabase(PostgresDBType.INSTANCE, TEST_NAMESPACE, classifier, parameters));
 
         assertSame(failure, exception);
         assertNull(exception.getCause());
