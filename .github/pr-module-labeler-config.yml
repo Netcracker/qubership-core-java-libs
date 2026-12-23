@@ -1,0 +1,103 @@
+"module:core-blue-green-state-monitor":
+  - changed-files:
+      - any-glob-to-any-file: "core-blue-green-state-monitor/**"
+
+"module:core-blue-green-state-monitor-quarkus":
+  - changed-files:
+      - any-glob-to-any-file: "core-blue-green-state-monitor-quarkus/**"
+
+"module:core-context-propagation":
+  - changed-files:
+      - any-glob-to-any-file: "core-context-propagation/**"
+
+"module:core-context-propagation-quarkus":
+  - changed-files:
+      - any-glob-to-any-file: "core-context-propagation-quarkus/**"
+
+"module:core-error-handling":
+  - changed-files:
+      - any-glob-to-any-file: "core-error-handling/**"
+
+"module:core-external-boms":
+  - changed-files:
+      - any-glob-to-any-file: "core-external-boms/**"
+
+"module:core-internal-boms":
+  - changed-files:
+      - any-glob-to-any-file: "core-internal-boms/**"
+
+"module:core-junit-k8s-extension":
+  - changed-files:
+      - any-glob-to-any-file: "core-junit-k8s-extension/**"
+
+"module:core-maven-plugins":
+  - changed-files:
+      - any-glob-to-any-file: "core-maven-plugins/**"
+
+"module:core-microservice-dependencies":
+  - changed-files:
+      - any-glob-to-any-file: "core-microservice-dependencies/**"
+
+"module:core-microservice-framework":
+  - changed-files:
+      - any-glob-to-any-file: "core-microservice-framework/**"
+
+"module:core-microservice-framework-extensions":
+  - changed-files:
+      - any-glob-to-any-file: "core-microservice-framework-extensions/**"
+
+"module:core-mongo-evolution":
+  - changed-files:
+      - any-glob-to-any-file: "core-mongo-evolution/**"
+
+"module:core-process-orchestrator":
+  - changed-files:
+      - any-glob-to-any-file: "core-process-orchestrator/**"
+
+"module:core-quarkus-extensions":
+  - changed-files:
+      - any-glob-to-any-file: "core-quarkus-extensions/**"
+
+"module:core-restclient":
+  - changed-files:
+      - any-glob-to-any-file: "core-restclient/**"
+
+"module:core-rest-libraries":
+  - changed-files:
+      - any-glob-to-any-file: "core-rest-libraries/**"
+
+"module:core-springboot-starter":
+  - changed-files:
+      - any-glob-to-any-file: "core-springboot-starter/**"
+
+"module:core-utils":
+  - changed-files:
+      - any-glob-to-any-file: "core-utils/**"
+
+"module:dbaas-client":
+  - changed-files:
+      - any-glob-to-any-file: "dbaas-client/**"
+
+"module:maas-client":
+  - changed-files:
+      - any-glob-to-any-file: "maas-client/**"
+
+"module:maas-client-quarkus":
+  - changed-files:
+      - any-glob-to-any-file: "maas-client-quarkus/**"
+
+"module:maas-client-spring":
+  - changed-files:
+      - any-glob-to-any-file: "maas-client-spring/**"
+
+"module:maas-declarative-client-commons":
+  - changed-files:
+      - any-glob-to-any-file: "maas-declarative-client-commons/**"
+
+"module:maas-declarative-client-quarkus":
+  - changed-files:
+      - any-glob-to-any-file: "maas-declarative-client-quarkus/**"
+
+"module:maas-declarative-client-spring":
+  - changed-files:
+      - any-glob-to-any-file: "maas-declarative-client-spring/**"

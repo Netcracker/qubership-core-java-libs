@@ -1,0 +1,90 @@
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+  categories:
+    - title: "Dependencies"
+      labels:
+        - "renovate:core"
+        - "dependencies"
+    - title: "core-blue-green-state-monitor"
+      labels:
+        - "module:core-blue-green-state-monitor"
+    - title: "core-blue-green-state-monitor-quarkus"
+      labels:
+        - "module:core-blue-green-state-monitor-quarkus"
+    - title: "core-context-propagation"
+      labels:
+        - "module:core-context-propagation"
+    - title: "core-context-propagation-quarkus"
+      labels:
+        - "module:core-context-propagation-quarkus"
+    - title: "core-error-handling"
+      labels:
+        - "module:core-error-handling"
+    - title: "core-external-boms"
+      labels:
+        - "module:core-external-boms"
+    - title: "core-internal-boms"
+      labels:
+        - "module:core-internal-boms"
+    - title: "core-junit-k8s-extension"
+      labels:
+        - "module:core-junit-k8s-extension"
+    - title: "core-maven-plugins"
+      labels:
+        - "module:core-maven-plugins"
+    - title: "core-microservice-dependencies"
+      labels:
+        - "module:core-microservice-dependencies"
+    - title: "core-microservice-framework"
+      labels:
+        - "module:core-microservice-framework"
+    - title: "core-microservice-framework-extensions"
+      labels:
+        - "module:core-microservice-framework-extensions"
+    - title: "core-mongo-evolution"
+      labels:
+        - "module:core-mongo-evolution"
+    - title: "core-process-orchestrator"
+      labels:
+        - "module:core-process-orchestrator"
+    - title: "core-quarkus-extensions"
+      labels:
+        - "module:core-quarkus-extensions"
+    - title: "core-restclient"
+      labels:
+        - "module:core-restclient"
+    - title: "core-rest-libraries"
+      labels:
+        - "module:core-rest-libraries"
+    - title: "core-springboot-starter"
+      labels:
+        - "module:core-springboot-starter"
+    - title: "core-utils"
+      labels:
+        - "module:core-utils"
+    - title: "dbaas-client"
+      labels:
+        - "module:dbaas-client"
+    - title: "maas-client"
+      labels:
+        - "module:maas-client"
+    - title: "maas-client-quarkus"
+      labels:
+        - "module:maas-client-quarkus"
+    - title: "maas-client-spring"
+      labels:
+        - "module:maas-client-spring"
+    - title: "maas-declarative-client-commons"
+      labels:
+        - "module:maas-declarative-client-commons"
+    - title: "maas-declarative-client-quarkus"
+      labels:
+        - "module:maas-declarative-client-quarkus"
+    - title: "maas-declarative-client-spring"
+      labels:
+        - "module:maas-declarative-client-spring"
+    - title: "Other Changes"
+      labels:
+        - "*"
