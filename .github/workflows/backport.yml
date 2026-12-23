@@ -1,0 +1,20 @@
+# Backport merged PRs from main to LTS branches.
+# Add a backport:<branch> label, such as backport:lts/26.4, before or after the merge.
+# See generic-backport.yaml in Netcracker/qubership-core-infra for details.
+
+name: Backport
+
+on:
+  # pull_request_target reads this file from main, so a label also works on a PR merged before the file was added.
+  pull_request_target:
+    types: [closed, labeled]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  backport:
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: Netcracker/qubership-core-infra/.github/workflows/generic-backport.yaml@157d443de53494087aa5a8a6b4dac6163191c37e # v2.9.0
