@@ -3,10 +3,6 @@ changelog:
     labels:
       - ignore-for-release
   categories:
-    - title: "Dependencies"
-      labels:
-        - "renovate:core"
-        - "dependencies"
     - title: "core-blue-green-state-monitor"
       labels:
         - "module:core-blue-green-state-monitor"
@@ -85,6 +81,10 @@ changelog:
     - title: "maas-declarative-client-spring"
       labels:
         - "module:maas-declarative-client-spring"
+    - title: "Dependencies"
+      labels:
+        - "renovate:core"
+        - "dependencies"
     - title: "Other Changes"
       labels:
         - "*"
