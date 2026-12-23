@@ -236,11 +236,15 @@ public class DbaaSClientOkHttpImpl implements DbaasClient {
                 .withBackoff(1, 30, TimeUnit.SECONDS.toChronoUnit(), 1.5)
                 .withMaxAttempts(-1)
                 .withMaxDuration(timeout)
+                .onRetryScheduled(event -> {
+                    Response response = event.getLastResult();
+                    if (response != null) {
+                        response.close();
+                    }
+                })
                 .onRetry(event -> {
                             log.debug("Retrying database creation, attempt {} failed with {}",
                                     event.getAttemptCount(), event.getLastResult());
-                            Response response = event.getLastResult();
-                            response.close();
                         }
                 )
                 .build();
