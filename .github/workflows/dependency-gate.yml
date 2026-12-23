@@ -1,9 +1,8 @@
-# Dependency gate: decides whether a dependency change (Renovate or manual) may be merged without a reviewer.
-# Maven: versions must not go past the Renovate pins of qubership-core-infra (max of the Spring Boot and Quarkus
-# BOMs), and protected branches must not depend on feature SNAPSHOT versions.
-# Policy: the infra defaults. Details: tools/dependency-gate/README.md in qubership-core-infra.
+# Maven dependency gate. No paths filter: the workflow always starts, and Renovate
+# waits for the check. On a pull request it installs this library as a branch
+# SNAPSHOT and runs mvn verify of config-server and core-operator.
 
-name: Dependency gate
+name: Maven dependency gate
 
 on:
   pull_request:
@@ -15,8 +14,9 @@ on:
 permissions:
   contents: read
   packages: read
-  pull-requests: write
 
 jobs:
-  dependency-gate:
-    uses: Netcracker/qubership-core-infra/.github/workflows/dependency-gate.yml@feature/dependency-pins-check
+  maven-dependency-gate:
+    uses: Netcracker/qubership-core-infra/.github/workflows/maven-dependency-gate.yml@feature/dependency-pins-check
+    secrets:
+      MAVEN_TOKEN: ${{ secrets.MAVEN_TOKEN }}
