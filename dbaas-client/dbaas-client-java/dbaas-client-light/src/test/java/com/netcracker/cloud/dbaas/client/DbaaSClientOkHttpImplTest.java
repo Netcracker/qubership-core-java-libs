@@ -11,6 +11,7 @@ import com.netcracker.cloud.dbaas.client.entity.database.type.PostgresDBType;
 import com.netcracker.cloud.dbaas.client.exceptions.DbaasException;
 import com.netcracker.cloud.dbaas.client.management.DatabaseConfig;
 import com.netcracker.cloud.dbaas.client.matchers.RequestUrlMatcher;
+import dev.failsafe.FailsafeException;
 import okhttp3.*;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,12 +22,15 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.util.*;
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 import static com.netcracker.cloud.dbaas.client.DbaasClientApiConst.*;
-import static com.netcracker.cloud.dbaas.client.DbaasConst.SCOPE;
-import static com.netcracker.cloud.dbaas.client.DbaasConst.SERVICE;
-import static com.netcracker.cloud.dbaas.client.DbaasConst.MICROSERVICE_NAME;
+import static com.netcracker.cloud.dbaas.client.DbaasClientApiConst.NAMESPACE;
+import static com.netcracker.cloud.dbaas.client.DbaasConst.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -60,7 +64,7 @@ public class DbaaSClientOkHttpImplTest {
     @BeforeAll
     public static void init() throws IOException {
         okHttpClient = mockOkHttpClient();
-        dbaaSClientOkHttp = new DbaaSClientOkHttpImpl("http://test-ms:8080", okHttpClient);
+        dbaaSClientOkHttp = new DbaaSClientOkHttpImpl("http://test-ms:8080", okHttpClient, Duration.ofSeconds(2));
     }
 
     private static OkHttpClient mockOkHttpClient() throws IOException {
@@ -85,7 +89,7 @@ public class DbaaSClientOkHttpImplTest {
         final ResponseBody responseBody = mock(ResponseBody.class);
         final PostgresDatabase postgresDatabaseSample = getPostgresDatabaseSample();
         final DatabaseType<?, ?> dbType = new DatabaseType<>("postgresql", PostgresDatabase.class);
-        final Map<String, Object> classifier = new HashMap<>(2){{
+        final Map<String, Object> classifier = new HashMap<>(2) {{
             put(MICROSERVICE_NAME, "test-ms");
             put(SCOPE, SERVICE);
             put(NAMESPACE, TEST_NAMESPACE);
@@ -163,7 +167,6 @@ public class DbaaSClientOkHttpImplTest {
         when(response.isSuccessful()).thenReturn(true);
         when(response.body()).thenReturn(responseBody);
         when(responseBody.byteStream()).thenReturn(new ByteArrayInputStream(objectMapper.writeValueAsBytes(postgresDatabase)));
-        mockApiVersion();
         final PostgresDatabase actualDatabase = dbaaSClientOkHttp.getOrCreateDatabase(PostgresDBType.INSTANCE, TEST_NAMESPACE, classifier,
                 DatabaseConfig.builder()
                         .physicalDatabaseId(TEST_PHYS_DB_ID)
@@ -179,8 +182,6 @@ public class DbaaSClientOkHttpImplTest {
     @Test
     public void testWillDoRetryIfAggregatorReturnedAcceptedAndUnavailable() throws IOException {
         final Call call = mock(Call.class);
-        final Response response = mock(Response.class);
-        final ResponseBody responseBody = mock(ResponseBody.class);
         final PostgresDatabase postgresDatabase = getPostgresDatabaseSample();
         final Map<String, Object> classifier = TestUtil.buildServiceClassifier("test-namespace", "test_name");
         DatabaseConfig parameters = getDbCreateParameters();
@@ -189,13 +190,15 @@ public class DbaaSClientOkHttpImplTest {
                 .url("http://test-ms:8080/api/v3/dbaas/" + TEST_NAMESPACE + "/databases")
                 .put(RequestBody.create(MediaType.parse("application/json"), JACK.writeValueAsBytes(body))).build();
 
+        final Response acceptedResponse = mock(Response.class);
+        doReturn(202).when(acceptedResponse).code();
+        final Response unavailableResponse = mock(Response.class);
+        doReturn(500).when(unavailableResponse).code();
         when(okHttpClient.newCall(argThat(new RequestUrlMatcher(expectedReq)))).thenReturn(call);
-        when(call.execute()).thenReturn(response);
-        when(response.code()).thenReturn(202).thenReturn(500).thenReturn(201);
-        when(response.isSuccessful()).thenReturn(false).thenReturn(true);
-        when(response.body()).thenReturn(responseBody);
-        when(responseBody.byteStream()).thenReturn(new ByteArrayInputStream(objectMapper.writeValueAsBytes(postgresDatabase)));
-        mockApiVersion();
+        when(call.execute()).thenReturn(
+                acceptedResponse,
+                unavailableResponse,
+                jsonResponse(201, objectMapper.writeValueAsBytes(postgresDatabase)));
         final PostgresDatabase actualDatabase = dbaaSClientOkHttp.getOrCreateDatabase(PostgresDBType.INSTANCE, TEST_NAMESPACE, classifier,
                 parameters);
 
@@ -203,12 +206,13 @@ public class DbaaSClientOkHttpImplTest {
         assertEquals(postgresDatabase.getName(), actualDatabase.getName());
         // assert there were two retries and one successful call
         verify(call, times(3)).execute();
+        verify(acceptedResponse).close();
+        verify(unavailableResponse).close();
     }
 
     @Test
-    public void testReachedMaxNumberOfRetries() throws IOException {
+    public void testGetOrCreateDatabaseReachedTimeout() throws IOException {
         final Call call = mock(Call.class);
-        final Response response = mock(Response.class);
         final Map<String, Object> classifier = TestUtil.buildServiceClassifier("test-namespace", "test_name");
         DatabaseConfig parameters = getDbCreateParameters();
         DatabaseCreateRequest body = new DatabaseCreateRequest(classifier, PostgresDBType.INSTANCE.getName(), parameters);
@@ -216,30 +220,31 @@ public class DbaaSClientOkHttpImplTest {
                 .url(API_V3_RELEASE_URL + TEST_NAMESPACE + DATABASES)
                 .put(RequestBody.create(MediaType.parse("application/json"), JACK.writeValueAsBytes(body))).build();
 
+        final Response response = mock(Response.class);
+        doReturn(202).when(response).code();
         when(okHttpClient.newCall(argThat(new RequestUrlMatcher(expectedReq)))).thenReturn(call);
         when(call.execute()).thenReturn(response);
-        when(response.code()).thenReturn(202);
-        mockApiVersion();
-        assertThrows(DbaasException.class,
+        DbaasException exception = assertThrows(DbaasException.class,
                 () -> dbaaSClientOkHttp.getOrCreateDatabase(PostgresDBType.INSTANCE, TEST_NAMESPACE, classifier,
                         parameters));
+        String message = exception.getMessage();
+        assertEquals("DBaaS is still creating the database (HTTP 202): the retries are over for classifier: "
+                + classifier + ", type: " + PostgresDBType.INSTANCE.getName()
+                + ". Request url: http://test-ms:8080/api/v3/dbaas/" + TEST_NAMESPACE + "/databases", message);
+        verify(call, atLeast(2)).execute();
+        verify(response, atLeast(1)).close();
     }
 
     @Test
     public void testWillDoRetryIfAggregatorReturnedCodeAccepted() throws IOException {
         final Call call = mock(Call.class);
-        final Response response = mock(Response.class);
-        final ResponseBody responseBody = mock(ResponseBody.class);
         final PostgresDatabase postgresDatabase = getPostgresDatabaseSample();
         final Map<String, Object> classifier = TestUtil.buildServiceClassifier("test-namespace", "test_name");
 
+        final Response acceptedResponse = mock(Response.class);
+        doReturn(202).when(acceptedResponse).code();
         when(okHttpClient.newCall(any())).thenReturn(call);
-        when(call.execute()).thenReturn(response);
-        when(response.code()).thenReturn(202).thenReturn(201);
-        when(response.isSuccessful()).thenReturn(true);
-        when(response.body()).thenReturn(responseBody);
-        when(responseBody.byteStream()).thenReturn(new ByteArrayInputStream(objectMapper.writeValueAsBytes(postgresDatabase)));
-        mockApiVersion();
+        when(call.execute()).thenReturn(acceptedResponse, jsonResponse(201, objectMapper.writeValueAsBytes(postgresDatabase)));
 
         final PostgresDatabase actualDatabase = dbaaSClientOkHttp.getOrCreateDatabase(PostgresDBType.INSTANCE, TEST_NAMESPACE, classifier,
                 DatabaseConfig.builder()
@@ -250,14 +255,14 @@ public class DbaaSClientOkHttpImplTest {
 
         assertEquals(postgresDatabase.getNamespace(), actualDatabase.getNamespace());
         assertEquals(postgresDatabase.getName(), actualDatabase.getName());
-        // assert there was one fallback to v1, one retry because dbaas returned 202, and one success
+        // assert there was one retry because dbaas returned 202, and one success
         verify(call, times(2)).execute();
+        verify(acceptedResponse).close();
     }
 
     @Test
     public void testCreateDatabaseNotSuccessful() throws IOException {
         mockResponseSuccess(false);
-        mockApiVersion();
         assertThrows(DbaasException.class,
                 () -> {
                     dbaaSClientOkHttp.getOrCreateDatabase(PostgresDBType.INSTANCE, TEST_NAMESPACE, TestUtil.buildServiceClassifier("test-namespace", "test_name"),
@@ -267,6 +272,94 @@ public class DbaaSClientOkHttpImplTest {
                                     .dbNamePrefix(TEST_DB_PREFIX)
                                     .build());
                 });
+    }
+
+    @Test
+    public void testCreateDatabaseWrapsIoExceptionFromRetry() throws IOException {
+        final Call call = mock(Call.class);
+        final Map<String, Object> classifier = TestUtil.buildServiceClassifier("test-namespace", "test_name");
+        final IOException ioException = new IOException("connection reset");
+        when(okHttpClient.newCall(any())).thenReturn(call);
+        when(call.execute()).thenThrow(ioException);
+        DatabaseConfig parameters = getDbCreateParameters();
+
+        DbaasException exception = assertThrows(DbaasException.class,
+                () -> dbaaSClientOkHttp.getOrCreateDatabase(PostgresDBType.INSTANCE, TEST_NAMESPACE, classifier, parameters));
+
+        assertSame(ioException, exception.getCause());
+        verify(call, atLeast(1)).execute();
+    }
+
+    @Test
+    public void testCreateDatabasePropagatesRuntimeExceptionFromRetry() throws IOException {
+        final Call call = mock(Call.class);
+        final Map<String, Object> classifier = TestUtil.buildServiceClassifier("test-namespace", "test_name");
+        final IllegalStateException failure = new IllegalStateException("unexpected failure");
+        when(okHttpClient.newCall(any())).thenReturn(call);
+        when(call.execute()).thenThrow(failure);
+        DatabaseConfig parameters = getDbCreateParameters();
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class,
+                () -> dbaaSClientOkHttp.getOrCreateDatabase(PostgresDBType.INSTANCE, TEST_NAMESPACE, classifier, parameters));
+
+        assertSame(failure, exception);
+        verify(call, atLeast(1)).execute();
+    }
+
+    @Test
+    public void testCreateDatabaseRethrowsFailsafeExceptionWithoutCause() throws IOException {
+        final Call call = mock(Call.class);
+        final Map<String, Object> classifier = TestUtil.buildServiceClassifier("test-namespace", "test_name");
+        final FailsafeException failure = new FailsafeException();
+        when(okHttpClient.newCall(any())).thenReturn(call);
+        when(call.execute()).thenThrow(failure);
+        DatabaseConfig parameters = getDbCreateParameters();
+
+        FailsafeException exception = assertThrows(FailsafeException.class,
+                () -> dbaaSClientOkHttp.getOrCreateDatabase(PostgresDBType.INSTANCE, TEST_NAMESPACE, classifier, parameters));
+
+        assertSame(failure, exception);
+        assertNull(exception.getCause());
+        verify(call, atLeast(1)).execute();
+    }
+
+    @Test
+    public void testCreateDatabaseNotSuccessfulWithBodyAndUserRole() throws IOException {
+        final Call call = mock(Call.class);
+        final Map<String, Object> classifier = TestUtil.buildServiceClassifier("test-namespace", "test_name");
+        DatabaseConfig parameters = DatabaseConfig.builder()
+                .physicalDatabaseId(TEST_PHYS_DB_ID)
+                .backupDisabled(true)
+                .dbNamePrefix(TEST_DB_PREFIX)
+                .userRole("admin")
+                .build();
+        DatabaseCreateRequest body = new DatabaseCreateRequest(classifier, PostgresDBType.INSTANCE.getName(), parameters);
+        final Request expectedReq = new Request.Builder()
+                .url("http://test-ms:8080/api/v3/dbaas/" + TEST_NAMESPACE + "/databases")
+                .put(RequestBody.create(MediaType.parse("application/json"), JACK.writeValueAsBytes(body))).build();
+        when(okHttpClient.newCall(argThat(new RequestUrlMatcher(expectedReq)))).thenReturn(call);
+        when(call.execute()).thenReturn(textResponse(401, "ROLE_IS_NOT_ALLOWED"));
+
+        DbaasException exception = assertThrows(DbaasException.class,
+                () -> dbaaSClientOkHttp.getOrCreateDatabase(PostgresDBType.INSTANCE, TEST_NAMESPACE, classifier, parameters));
+        assertEquals("Failed to create database with classifier: " + classifier
+                + ", type: " + PostgresDBType.INSTANCE.getName() + ", userRole: admin. Request url: http://test-ms:8080/api/v3/dbaas/"
+                + TEST_NAMESPACE + "/databases and response code: 401 and body: ROLE_IS_NOT_ALLOWED", exception.getMessage());
+        verify(call, times(1)).execute();
+    }
+
+    private static Response textResponse(int code, String body) {
+        return new Response.Builder()
+                .request(new Request.Builder().url("http://test-ms:8080/").build())
+                .protocol(Protocol.HTTP_1_1).code(code).message("")
+                .body(ResponseBody.create(MediaType.parse("application/json"), body)).build();
+    }
+
+    private static Response jsonResponse(int code, byte[] body) {
+        return new Response.Builder()
+                .request(new Request.Builder().url("http://test-ms:8080/").build())
+                .protocol(Protocol.HTTP_1_1).code(code).message("")
+                .body(ResponseBody.create(MediaType.parse("application/json"), body)).build();
     }
 
 
