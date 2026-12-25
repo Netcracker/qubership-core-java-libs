@@ -45,7 +45,7 @@
 
         <!-- Jackson -->
         <!-- Spring Boot 4.1.4: 2.21.9 | Quarkus 3.40.2.1: 2.21.8 -->
-        <jackson-bom.version>2.21.8</jackson-bom.version>
+        <jackson-bom.version>2.21.9</jackson-bom.version>
 
         <!-- Metrics -->
         <!-- Spring Boot 4.1.4: 1.17.4 | Quarkus 3.40.2.1: 1.17.1 -->
@@ -97,7 +97,7 @@
              (including java-driver-query-builder pulled in by shedlock-provider-cassandra) converges on one version. -->
         <cassandra-driver.version>4.19.4</cassandra-driver.version>
         <!-- Spring Boot 4.1.4: 42.7.15 | Quarkus 3.40.2.1: 42.7.14 -->
-        <postgresql.version>42.7.14</postgresql.version>
+        <postgresql.version>42.7.15</postgresql.version>
 
         <!-- Database migration -->
         <!-- Spring Boot 4.1.4: 12.4.0 | Quarkus 3.40.2.1: 12.0.0 -->
