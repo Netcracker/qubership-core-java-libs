@@ -15,4 +15,4 @@ permissions:
 
 jobs:
   call-apply-filter:
-    uses: Netcracker/qubership-workflow-hub/.github/workflows/profanityFilter.yaml@0405a32789f350a5aa5dbef9d86387599bb5a418 # main
+    uses: Netcracker/qubership-workflow-hub/.github/workflows/profanityFilter.yaml@00a9adf0116fdb7ff4070b9a711cc58fe1b89a42 # main
