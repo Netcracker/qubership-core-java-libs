@@ -17,8 +17,8 @@
 
     <properties>
         <spring-boot.version>4.1.4</spring-boot.version>
-        <spring-cloud.version>2025.1.5</spring-cloud.version>
-        <springdoc.version>3.3.0</springdoc.version>
+        <spring-cloud.version>2025.1.6</spring-cloud.version>
+        <springdoc.version>3.3.1</springdoc.version>
     </properties>
 
     <dependencyManagement>
