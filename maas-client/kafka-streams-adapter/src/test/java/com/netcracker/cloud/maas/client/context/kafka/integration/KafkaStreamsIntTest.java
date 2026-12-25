@@ -64,7 +64,7 @@ class KafkaStreamsIntTest {
     static String APP_ID = "words.count.app";
 
     @Container
-    static KafkaContainer kafkaContainer = new KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.4.0")
+    static KafkaContainer kafkaContainer = new KafkaContainerStartedAfterScript(DockerImageName.parse("confluentinc/cp-kafka:7.4.0")
             .asCompatibleSubstituteFor("confluentinc/cp-kafka")).withKraft();
 
     static Admin admin;
