@@ -45,7 +45,7 @@
 
         <!-- Jackson -->
         <!-- Spring Boot 4.1.4: 2.21.9 | Quarkus 3.40.2.1: 2.21.8 -->
-        <jackson-bom.version>2.21.8</jackson-bom.version>
+        <jackson-bom.version>2.21.9</jackson-bom.version>
         <!-- Jackson 3. Spring Boot 4.1.4: 3.1.9 | Quarkus 3.40.2.1: not managed.
              Override Boot: flyway-core 12.4.0 brings 3.1.1 (CVE-2026-54512/54513); 3.1.10 is the current 3.1 patch (covers additionally CVE-2026-110879, CVE-2026-142546, CVE-2026-142547, CVE-2026-150521). -->
         <jackson3.version>3.1.10</jackson3.version>
@@ -100,7 +100,7 @@
              (including java-driver-query-builder pulled in by shedlock-provider-cassandra) converges on one version. -->
         <cassandra-driver.version>4.19.4</cassandra-driver.version>
         <!-- Spring Boot 4.1.4: 42.7.15 | Quarkus 3.40.2.1: 42.7.14 -->
-        <postgresql.version>42.7.14</postgresql.version>
+        <postgresql.version>42.7.15</postgresql.version>
 
         <!-- Database migration -->
         <!-- Spring Boot 4.1.4: 12.4.0 | Quarkus 3.40.2.1: 12.0.0 -->
