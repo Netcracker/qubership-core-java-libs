@@ -30,7 +30,7 @@
                         <path>
                             <groupId>org.projectlombok</groupId>
                             <artifactId>lombok</artifactId>
-                            <version>1.18.44</version>
+                            <version>1.18.48</version>
                         </path>
 					    </annotationProcessorPaths>
 					</configuration>
@@ -211,7 +211,7 @@
 			<plugin>
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
-				<version>0.8.14</version>
+				<version>0.8.16</version>
 				<executions>
 					<execution>
 						<goals>
