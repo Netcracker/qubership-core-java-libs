@@ -26,7 +26,7 @@
 
     <properties>
         <!-- Logging -->
-        <slf4j.version>2.0.18</slf4j.version>
+        <slf4j.version>2.0.20</slf4j.version>
         <logback.version>1.5.38</logback.version>
         <log4j.version>2.26.0</log4j.version>
 
@@ -35,13 +35,13 @@
         <jandex.version>3.5.3</jandex.version>
 
         <!-- Jackson -->
-        <jackson-bom.version>2.21.7</jackson-bom.version>
+        <jackson-bom.version>2.21.9</jackson-bom.version>
 
         <!-- Annotations -->
         <jetbrains-annotations.version>26.0.2</jetbrains-annotations.version>
 
         <!-- HTTP clients -->
-        <okhttp3.version>4.12.0</okhttp3.version>
+        <okhttp3.version>4.12.1</okhttp3.version>
         <okio.version>3.17.0</okio.version>
 
         <!-- JSON -->
@@ -65,7 +65,7 @@
         <guava.version>33.5.0-jre</guava.version>
         <rxjava.version>2.2.21</rxjava.version>
         <hikaricp.version>7.0.2</hikaricp.version>
-        <undertow.version>2.3.26.Final</undertow.version>
+        <undertow.version>2.3.27.Final</undertow.version>
         <reflections.version>0.10.2</reflections.version>
         <awaitility.version>4.3.0</awaitility.version>
 
