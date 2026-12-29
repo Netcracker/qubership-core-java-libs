@@ -45,12 +45,12 @@
         <!-- Jackson -->
         <!-- Spring Boot 4.1.4: 2.21.9 | Quarkus 3.33.5: 2.21.8 -->
         <jackson-bom.version>2.21.8</jackson-bom.version>
-       <!-- Jackson 3. Spring Boot 4.1.4: 3.1.9 | Quarkus 3.40.2.1: not managed.
+        <!-- Jackson 3. Spring Boot 4.1.4: 3.1.9 | Quarkus 3.33.5: not managed.
              Override Boot: flyway-core 12.4.0 brings 3.1.1 (CVE-2026-54512/54513); 3.1.10 is the current 3.1 patch (covers additionally CVE-2026-110879, CVE-2026-142546, CVE-2026-142547, CVE-2026-150521). -->
         <jackson3.version>3.1.10</jackson3.version>
 
         <!-- Metrics -->
-        <!-- Spring Boot 4.1.4: 1.17.4 | Quarkus 3.33.5: 1.16.7. Stays at 1.17.2, already above the Quarkus minimum. -->
+        <!-- Spring Boot 4.1.4: 1.17.4 | Quarkus 3.33.5: 1.16.7 -->
         <micrometer-bom.version>1.17.4</micrometer-bom.version>
 
         <!-- Annotations -->
@@ -133,8 +133,8 @@
         <!-- Test -->
         <junit-bom.version>6.0.3</junit-bom.version>
         <mockito.version>5.23.0</mockito.version>
-        <!-- Spring Boot 4.1.4: 1.18.17 | Quarkus 3.33.5: 1.17.8. Stays at 1.18.15:
-             already above the Quarkus minimum, and Mockito on this branch was built against it. -->
+        <!-- Spring Boot 4.1.4: 1.18.17 | Quarkus 3.33.5: 1.17.8.
+             Follows Spring Boot; Mockito 5.23.0 on this branch is built against it. -->
         <byte-buddy.version>1.18.17</byte-buddy.version>
         <!-- Spring Boot 4.1.4: 3.0 | Quarkus 3.33.5: 2.2. REST Assured on the Quarkus side needs 2.x. -->
         <hamcrest.version>2.2</hamcrest.version>
@@ -161,7 +161,7 @@
                 <scope>import</scope>
             </dependency>
             <!-- Declared in this BOM, which both stacks import before the platform BOMs, so it wins over
-                 flyway-core 12.4.0's 3.1.1. The version matches Spring Boot 4.1.4's tools.jackson:jackson-bom. -->
+                 Boot 3.1.9 and flyway-core 12.4.0's 3.1.1. -->
             <dependency>
                 <groupId>tools.jackson.core</groupId>
                 <artifactId>jackson-core</artifactId>
@@ -187,8 +187,7 @@
                 <scope>import</scope>
             </dependency>
             <!--
-            Stays at 1.17.2. Spring Boot 4.1.4 manages 1.17.4; Quarkus 3.33.5 manages 1.16.7.
-            The pin was already above the Quarkus minimum, so this bump does not raise it.
+            Pinned to the version Spring Boot 4.1.4 manages (Quarkus 3.33.5 alone would give 1.16.7).
             This import is declared before the platform BOMs, so both stacks build against the same Micrometer.
             Micrometer 1.17 no longer brings LatencyUtils transitively, so tests must not spy on Timer
             with Mockito; use SimpleMeterRegistry instead.
