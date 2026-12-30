@@ -70,7 +70,7 @@
         <awaitility.version>4.3.0</awaitility.version>
 
         <!-- Messaging -->
-        <rabbitmq.version>5.28.0</rabbitmq.version>
+        <rabbitmq.version>5.37.0</rabbitmq.version>
         <rabbitmq-mock.version>1.2.0</rabbitmq-mock.version>
 
         <!-- Test -->
