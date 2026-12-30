@@ -18,7 +18,7 @@
         <spring.version>7.0.12</spring.version>
         <spring.boot.version>4.0.11</spring.boot.version>
         <postgresql.driver.version>42.7.15</postgresql.driver.version>
-        <spring.data.mongodb.version>5.0.4</spring.data.mongodb.version>
+        <spring.data.mongodb.version>5.0.6</spring.data.mongodb.version>
         <mongodb.version>5.6.5</mongodb.version>
         <arangodb.driver.version>7.26.0</arangodb.driver.version>
         <arangodb.spring.data.version>5.0.0</arangodb.spring.data.version>
