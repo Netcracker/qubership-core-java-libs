@@ -21,12 +21,12 @@
         <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <testcontainers.version>1.21.4</testcontainers.version>
-        <quarkus.version>3.27.5.1</quarkus.version>
+        <quarkus.version>3.27.6.1</quarkus.version>
         <quarkus.core.extention.version>8.3.10</quarkus.core.extention.version>
         <blue-green-state-monitor.version>1.4.7</blue-green-state-monitor.version>
         <sonar.coverage.jacoco.xmlReportPaths>${project.basedir}/../aggregator-for-jacoco/target/jacoco-ut/jacoco.xml
         </sonar.coverage.jacoco.xmlReportPaths>
-        <surefire-plugin.version>3.5.4</surefire-plugin.version>
+        <surefire-plugin.version>3.5.6</surefire-plugin.version>
         <jandex-maven-plugin.version>3.5.3</jandex-maven-plugin.version>
     </properties>
 
@@ -90,7 +90,7 @@
                             <path>
                                 <groupId>org.projectlombok</groupId>
                                 <artifactId>lombok</artifactId>
-                                <version>1.18.42</version>
+                                <version>1.18.46</version>
                             </path>
                         </annotationProcessorPaths>
                     </configuration>
@@ -147,7 +147,7 @@
                 <plugin>
                     <groupId>org.jacoco</groupId>
                     <artifactId>jacoco-maven-plugin</artifactId>
-                    <version>0.8.14</version>
+                    <version>0.8.16</version>
                     <executions>
                         <execution>
                             <goals>

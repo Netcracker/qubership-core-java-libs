@@ -10,7 +10,7 @@
 
     <artifactId>context-propagation-spring-rabbit</artifactId>
     <properties>
-        <spring.amqp.version>3.2.11</spring.amqp.version>
+        <spring.amqp.version>3.2.12</spring.amqp.version>
         <qpid.version>9.2.1</qpid.version>
     </properties>
     <dependencies>
@@ -76,7 +76,7 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-test</artifactId>
-            <version>3.5.10</version>
+            <version>3.5.16</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

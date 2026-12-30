@@ -18,7 +18,7 @@
 
     <properties>
         <java.version>17</java.version>
-        <jacoco.plugin.version>0.8.14</jacoco.plugin.version>
+        <jacoco.plugin.version>0.8.16</jacoco.plugin.version>
         <org.powermock.version>2.0.9</org.powermock.version>
         <junit.verson>4.12</junit.verson>
         <sonar.coverage.jacoco.xmlReportPaths>
@@ -51,7 +51,7 @@
                         <path>
                             <groupId>org.projectlombok</groupId>
                             <artifactId>lombok</artifactId>
-                            <version>1.18.42</version>
+                            <version>1.18.46</version>
                         </path>
                     </annotationProcessorPaths>
                 </configuration>
