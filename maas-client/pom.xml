@@ -24,7 +24,7 @@
         <blue-green-monitor.version>2.0.13</blue-green-monitor.version>
 
         <kafka.version>4.2.0</kafka.version>
-        <jackson.core.version>2.21.2</jackson.core.version>
+        <jackson.core.version>2.21.9</jackson.core.version>
         <jackson.annotations.version>2.21</jackson.annotations.version>
         <sonar.coverage.jacoco.xmlReportPaths>
             ${project.basedir}/../report-aggregate/target/site/jacoco-aggregate/jacoco.xml
@@ -106,7 +106,7 @@
                             <path>
                                 <groupId>org.projectlombok</groupId>
                                 <artifactId>lombok</artifactId>
-                                <version>1.18.44</version>
+                                <version>1.18.48</version>
                             </path>
                         </annotationProcessorPaths>
                     </configuration>
@@ -114,7 +114,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
-                    <version>3.5.5</version>
+                    <version>3.5.6</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
@@ -127,7 +127,7 @@
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
-                <version>0.8.14</version>
+                <version>0.8.16</version>
                 <executions>
                     <execution>
                         <goals>
