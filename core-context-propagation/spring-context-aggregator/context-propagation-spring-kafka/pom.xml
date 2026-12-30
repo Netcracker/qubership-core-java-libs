@@ -10,7 +10,7 @@
 
     <artifactId>context-propagation-spring-kafka</artifactId>
     <properties>
-        <spring.kafka.version>3.3.12</spring.kafka.version>
+        <spring.kafka.version>3.3.16</spring.kafka.version>
     </properties>
 
     <dependencyManagement>
