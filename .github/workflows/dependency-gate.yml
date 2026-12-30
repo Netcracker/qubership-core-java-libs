@@ -1,0 +1,22 @@
+# Maven dependency gate. No paths filter: the workflow always starts, and Renovate
+# waits for the check. On a pull request it installs this library as a branch
+# SNAPSHOT and runs mvn verify of config-server and core-operator.
+
+name: Maven dependency gate
+
+on:
+  pull_request:
+    types: [ opened, synchronize, reopened ]
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  maven-dependency-gate:
+    uses: Netcracker/qubership-core-infra/.github/workflows/maven-dependency-gate.yml@feature/dependency-pins-check
+    secrets:
+      MAVEN_TOKEN: ${{ secrets.MAVEN_TOKEN }}
