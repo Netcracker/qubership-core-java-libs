@@ -62,7 +62,7 @@
         <apache.httpclient5.version>5.5.2</apache.httpclient5.version>
 
         <!-- Other compile/runtime -->
-        <guava.version>33.5.0-jre</guava.version>
+        <guava.version>33.8.0-jre</guava.version>
         <rxjava.version>2.2.21</rxjava.version>
         <hikaricp.version>7.0.2</hikaricp.version>
         <undertow.version>2.3.26.Final</undertow.version>
