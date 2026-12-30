@@ -23,7 +23,7 @@
         <testcontainers.version>1.21.4</testcontainers.version>
         <blue-green-monitor.version>1.4.7</blue-green-monitor.version>
 
-        <jackson.version>2.19.4</jackson.version>
+        <jackson.version>2.21</jackson.version>
         <sonar.coverage.jacoco.xmlReportPaths>
             ${project.basedir}/../report-aggregate/target/site/jacoco-aggregate/jacoco.xml
         </sonar.coverage.jacoco.xmlReportPaths>
