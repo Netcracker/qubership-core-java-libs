@@ -14,8 +14,6 @@ import org.mockito.Mockito;
 
 import java.lang.reflect.Field;
 
-import static org.mockito.Mockito.mock;
-
 class SockJsFrameParserTest {
 
     StompServerOptions stompServerOptions;
@@ -24,7 +22,7 @@ class SockJsFrameParserTest {
 
     @BeforeEach
     void setUp() {
-        stompServerOptions = mock(StompServerOptions.class);
+        stompServerOptions = new StompServerOptions();
         sockJsFrameParser = new SockJsFrameParser(stompServerOptions);
     }
 
