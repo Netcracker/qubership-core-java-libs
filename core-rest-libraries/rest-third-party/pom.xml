@@ -20,6 +20,7 @@
         <!--Spring's libraries -->
         <spring.boot.version>4.0.11</spring.boot.version>
         <spring.cloud.version>5.0.8</spring.cloud.version>
+        <spring.cloud.consul.version>5.0.5</spring.cloud.consul.version>
         <spring.version>7.0.12</spring.version>
         <spring.security>7.0.10</spring.security>
 
@@ -34,6 +35,9 @@
         <slf4j.version>2.0.20</slf4j.version>
         <jakarta.servlet-api.version>6.1.0</jakarta.servlet-api.version>
         <jakarta.validation-api.version>3.1.1</jakarta.validation-api.version>
+        <!-- Held on 8.0.6.Final (org.hibernate). After this patch Quarkus 3.27.6.1 manages
+             org.hibernate.validator:hibernate-validator 9.0.2.Final and Spring Boot 4.0.11 manages 9.0.3.Final.
+             Raise later only with the groupId change, not together with this platform patch. -->
         <hibernate-validator.version>8.0.6.Final</hibernate-validator.version>
         <jsr305.version>3.0.2</jsr305.version>
         <commons.lang3.version>3.20.0</commons.lang3.version>
@@ -259,7 +263,7 @@
             <dependency>
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-starter-consul-config</artifactId>
-                <version>${spring.cloud.version}</version>
+                <version>${spring.cloud.consul.version}</version>
             </dependency>
 
             <!--MISC-->
