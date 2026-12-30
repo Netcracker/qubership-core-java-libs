@@ -1,6 +1,6 @@
 # Backport merged PRs from main to LTS branches.
 # Add a backport:<branch> label, such as backport:lts/26.4, before or after the merge.
-# See generic-backport.yaml in Netcracker/qubership-core-infra for details.
+# New backport PRs receive release:patch for the LTS release workflow.
 
 name: Backport
 
@@ -17,4 +17,6 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: Netcracker/qubership-core-infra/.github/workflows/generic-backport.yaml@157d443de53494087aa5a8a6b4dac6163191c37e # v2.9.0
+    uses: Netcracker/qubership-core-infra/.github/workflows/generic-backport.yaml@feat/release-lts-backports
+    with:
+      backport-label: release:patch

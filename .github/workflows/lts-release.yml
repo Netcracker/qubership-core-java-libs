@@ -1,0 +1,79 @@
+# Merge a same-repository LTS PR with release:patch to request a Maven patch release.
+# Backports receive this label automatically. Remove it before merge to opt out.
+name: LTS release
+
+on:
+  pull_request_target:
+    types: [closed]
+    branches: ['lts/**']
+
+permissions: {}
+
+jobs:
+  # Use PR metadata only. Never check out PR code in this privileged workflow.
+  scope:
+    permissions:
+      contents: read
+      pull-requests: read
+    if: >-
+      github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(github.event.pull_request.labels.*.name, 'release:patch')
+    runs-on: ubuntu-latest
+    outputs:
+      module: ${{ steps.scope.outputs.module }}
+      legacy: ${{ steps.scope.outputs.legacy }}
+    env:
+      BRANCH: ${{ github.base_ref }}
+    steps:
+      - name: Select release scope
+        id: scope
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          if [[ ! "$BRANCH" =~ ^lts/[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Unexpected LTS branch"
+            exit 1
+          fi
+
+          modules=$(gh api "repos/$GITHUB_REPOSITORY/contents/pom.xml?ref=$SHA" -H 'Accept: application/vnd.github.raw+json' |
+            jq -Rsc '[scan("<module>([a-z0-9-]+)</module>") | .[0]] | if length == 0 then error("No Maven modules") else . end')
+          scope=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --paginate --slurp |
+            jq -r --argjson modules "$modules" --slurpfile event "$GITHUB_EVENT_PATH" '
+              add | if length != $event[0].pull_request.changed_files then error("Incomplete PR file list") else . end |
+              [.[] | .filename, .previous_filename // empty] as $paths |
+              [$paths[] | split("/")[0] | select(. as $dir | $modules | index($dir))] | unique |
+              if length > 1 then "all"
+              elif length == 1 then .[0]
+              elif $paths | index("pom.xml") then error("Root POM changed without a release module")
+              else empty end')
+          echo "module=$scope" >> "$GITHUB_OUTPUT"
+          case "$BRANCH" in
+            lts/25.*|lts/26.1|lts/26.2) echo "legacy=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "legacy=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+  release:
+    needs: scope
+    if: needs.scope.outputs.module != '' && needs.scope.outputs.legacy == 'false'
+    permissions: &release-permissions
+      actions: write
+      contents: write
+      packages: write
+    uses: Netcracker/qubership-core-infra/.github/workflows/maven-bulk-release-core-libs-monorepo.yml@feat/release-lts-backports
+    with: &release-inputs
+      branch: ${{ github.base_ref }}
+      moduleToRelease: ${{ needs.scope.outputs.module }}
+    secrets: &release-secrets
+      GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+
+  release-legacy:
+    needs: scope
+    if: needs.scope.outputs.module != '' && needs.scope.outputs.legacy == 'true'
+    permissions: *release-permissions
+    uses: Netcracker/qubership-core-infra/.github/workflows/maven-bulk-release-core-libs-monorepo-26.1.yml@feat/release-lts-backports
+    with: *release-inputs
+    secrets: *release-secrets
