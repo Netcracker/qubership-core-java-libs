@@ -33,7 +33,7 @@
         <curator.version>5.1.0</curator.version>
 
         <testcontainers.version>1.18.3</testcontainers.version>
-        <assertj-core.version>3.27.6</assertj-core.version>
+        <assertj-core.version>3.27.7</assertj-core.version>
 
         <maas-declarative-kafka-client.version>5.3.9-SNAPSHOT</maas-declarative-kafka-client.version>
         <kafka-clients.version>4.2.0</kafka-clients.version>
