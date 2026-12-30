@@ -17,7 +17,7 @@
         <powermock.version>2.0.9</powermock.version>
         <spring.version>6.2.15</spring.version>
         <spring.boot.version>3.5.10</spring.boot.version>
-        <postgresql.driver.version>42.7.9</postgresql.driver.version>
+        <postgresql.driver.version>42.7.12</postgresql.driver.version>
         <spring.data.mongodb.version>4.5.8</spring.data.mongodb.version>
         <mongodb.version>5.6.2</mongodb.version>
         <arangodb.driver.version>7.25.0</arangodb.driver.version>
