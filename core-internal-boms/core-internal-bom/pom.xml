@@ -28,7 +28,7 @@
         <!-- Logging -->
         <slf4j.version>2.0.20</slf4j.version>
         <logback.version>1.5.38</logback.version>
-        <log4j.version>2.26.0</log4j.version>
+        <log4j.version>2.26.1</log4j.version>
 
         <!-- Build / annotation processing -->
         <lombok.version>1.18.48</lombok.version>
@@ -84,6 +84,7 @@
         <logcaptor.version>2.12.6</logcaptor.version>
         <mockserver.version>5.15.0</mockserver.version>
         <mongo-java-server.version>1.47.0</mongo-java-server.version>
+        <!-- Spring Boot 4.0.11: 9.0.3.Final | Quarkus 3.33.5.1: 9.1.6.Final. Held at 8.0.3.Final; 9.0.3.Final can be raised later. -->
         <hibernate-validator.version>8.0.3.Final</hibernate-validator.version>
         <docker-java.version>3.7.1</docker-java.version>
         <!-- Spring Boot 4.0.9: 4.19.4. Quarkus does not manage it. The BOM keeps core, query-builder and metrics on one version. -->
