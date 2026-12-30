@@ -78,7 +78,7 @@
                             <path>
                                 <groupId>org.projectlombok</groupId>
                                 <artifactId>lombok</artifactId>
-                                <version>1.18.42</version>
+                                <version>1.18.46</version>
                             </path>
                         </annotationProcessorPaths>
                     </configuration>
@@ -86,7 +86,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
-                    <version>3.5.4</version>
+                    <version>3.5.6</version>
                     <configuration>
                         <environmentVariables>
                             <DOCKER_HOST>${env.TEST_DOCKER_URL}</DOCKER_HOST>
@@ -110,7 +110,7 @@
                 <plugin>
                     <groupId>org.jacoco</groupId>
                     <artifactId>jacoco-maven-plugin</artifactId>
-                    <version>0.8.14</version>
+                    <version>0.8.16</version>
                     <executions>
                         <execution>
                             <goals>

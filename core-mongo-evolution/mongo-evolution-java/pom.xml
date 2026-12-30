@@ -24,8 +24,8 @@
         <annotations.version>26.0.2</annotations.version>
         <reflections.version>0.10.2</reflections.version>
         <mongodb.version>5.5.2</mongodb.version>
-        <jacoco.plugin.version>0.8.14</jacoco.plugin.version>
-        <lombok.version>1.18.42</lombok.version>
+        <jacoco.plugin.version>0.8.16</jacoco.plugin.version>
+        <lombok.version>1.18.46</lombok.version>
         <mockito.version>5.21.0</mockito.version>
         <mongo.test.server.version>1.47.0</mongo.test.server.version>
         <sonar.coverage.jacoco.xmlReportPaths>
@@ -84,13 +84,13 @@
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
-            <version>2.0.17</version>
+            <version>2.0.18</version>
             <scope>compile</scope>
         </dependency>
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-simple</artifactId>
-            <version>2.0.17</version>
+            <version>2.0.18</version>
             <scope>test</scope>
         </dependency>
 
@@ -125,7 +125,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.5.4</version>
+                <version>3.5.6</version>
                 <configuration>
                     <argLine>
                         --add-opens java.base/java.lang=ALL-UNNAMED

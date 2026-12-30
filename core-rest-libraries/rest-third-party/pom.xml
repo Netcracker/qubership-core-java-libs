@@ -18,10 +18,10 @@
         <qubership.context.framework>7.3.7</qubership.context.framework>
 
         <!--Spring's libraries -->
-        <spring.boot.version>3.5.14</spring.boot.version>
-        <spring.cloud.version>4.3.1</spring.cloud.version>
+        <spring.boot.version>3.5.16</spring.boot.version>
+        <spring.cloud.version>4.3.4</spring.cloud.version>
         <spring.version>6.2.19</spring.version>
-        <spring.security>6.5.7</spring.security>
+        <spring.security>6.5.11</spring.security>
 
         <!--Test libraries -->
         <mockito.version>5.21.0</mockito.version>
@@ -30,15 +30,15 @@
 
         <!-- Misc -->
         <okhttp3.version>4.12.0</okhttp3.version>
-        <org.projectlombok.version>1.18.42</org.projectlombok.version>
-        <slf4j.version>2.0.17</slf4j.version>
+        <org.projectlombok.version>1.18.46</org.projectlombok.version>
+        <slf4j.version>2.0.18</slf4j.version>
         <jakarta.servlet-api.version>6.1.0</jakarta.servlet-api.version>
         <jakarta.validation-api.version>3.1.1</jakarta.validation-api.version>
         <!-- HV held at 8.0.3.Final on org.hibernate:hibernate-validator.
              Platforms on this branch: Quarkus 3.27.5.1 -> org.hibernate.validator:hibernate-validator 9.0.1.Final;
              Spring Boot 3.5.10 -> org.hibernate.validator:hibernate-validator 8.0.3.Final.
              Later candidate on current groupId: 8.0.6.Final. Do not raise without agreement. -->
-        <hibernate-validator.version>8.0.3.Final</hibernate-validator.version>
+        <hibernate-validator.version>8.0.6.Final</hibernate-validator.version>
         <jsr305.version>3.0.2</jsr305.version>
         <commons.lang3.version>3.20.0</commons.lang3.version>
     </properties>
@@ -196,7 +196,7 @@
             <dependency>
                 <groupId>io.undertow</groupId>
                 <artifactId>undertow-servlet</artifactId>
-                <version>2.3.22.Final</version>
+                <version>2.3.24.Final</version>
                 <scope>test</scope>
             </dependency>
 
@@ -209,7 +209,7 @@
             <dependency>
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-starter-consul-config</artifactId>
-                <version>4.3.1</version>
+                <version>4.3.3</version>
             </dependency>
 
             <!--MISC-->

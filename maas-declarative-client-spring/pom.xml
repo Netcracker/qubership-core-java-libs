@@ -26,7 +26,7 @@
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
 
-        <spring-boot.version>3.5.10</spring-boot.version>
+        <spring-boot.version>3.5.16</spring-boot.version>
         <spring-cloud.version>2024.0.2</spring-cloud.version>
         <springdoc.version>1.6.11</springdoc.version>
 
@@ -141,7 +141,7 @@ because spring-boot-based microservices are maven-inherited from spring-boot-par
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
-                <version>0.8.14</version>
+                <version>0.8.16</version>
                 <executions>
                     <execution>
                         <goals>
@@ -166,7 +166,7 @@ because spring-boot-based microservices are maven-inherited from spring-boot-par
                         <plugin>
                             <groupId>org.apache.maven.plugins</groupId>
                             <artifactId>maven-surefire-plugin</artifactId>
-                            <version>3.5.4</version>
+                            <version>3.5.6</version>
                             <configuration>
                                 <environmentVariables>
                                     <TESTCONTAINERS_RYUK_CONTAINER_IMAGE>
@@ -197,7 +197,7 @@ because spring-boot-based microservices are maven-inherited from spring-boot-par
                         <plugin>
                             <groupId>org.apache.maven.plugins</groupId>
                             <artifactId>maven-surefire-plugin</artifactId>
-                            <version>3.5.4</version>
+                            <version>3.5.6</version>
                             <configuration>
                                 <environmentVariables>
                                     <DOCKER_HOST>${env.TEST_DOCKER_URL}</DOCKER_HOST>
