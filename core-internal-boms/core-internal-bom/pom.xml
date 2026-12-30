@@ -28,7 +28,7 @@
         <!-- Logging -->
         <slf4j.version>2.0.20</slf4j.version>
         <logback.version>1.5.38</logback.version>
-        <log4j.version>2.26.0</log4j.version>
+        <log4j.version>2.26.1</log4j.version>
 
         <!-- Build / annotation processing -->
         <lombok.version>1.18.48</lombok.version>
