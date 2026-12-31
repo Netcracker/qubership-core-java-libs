@@ -1,6 +1,7 @@
 package com.netcracker.cloud.junit.cloudcore.extension.service;
 
 import com.netcracker.cloud.junit.cloudcore.extension.provider.LocalHostAddressGenerator;
+import io.fabric8.kubernetes.api.model.Service;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.LocalPortForward;
 import lombok.Getter;
@@ -14,10 +15,14 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 public class PortForwardService {
+
+    private static final String EXTERNAL_NAME_SERVICE_TYPE = "ExternalName";
+    private static final String SERVICE_DOMAIN_LABEL = "svc";
 
     private final Map<Endpoint, LocalPortForward> cache;
     protected final KubernetesClient kubernetesClient;
@@ -59,7 +64,9 @@ public class PortForwardService {
                         portForward = kubernetesClient.pods().inNamespace(namespace).withName(name)
                                 .portForward(targetPort, inetAddress, localPort);
                     } else if (params instanceof ServicePortForwardParams || params instanceof UrlPortForwardParams) {
-                        portForward = kubernetesClient.services().inNamespace(namespace).withName(name)
+                        ServiceTarget serviceTarget = resolveServiceTarget(namespace, name);
+                        portForward = kubernetesClient.services().inNamespace(serviceTarget.namespace())
+                                .withName(serviceTarget.name())
                                 .portForward(targetPort, inetAddress, localPort);
                     } else {
                         throw new IllegalArgumentException("Unsupported port forward params type: " + params.getClass().getName());
@@ -78,6 +85,65 @@ public class PortForwardService {
             }
         }
         return params.supply(new NetSocketAddress(host, portForward.getLocalPort()));
+    }
+
+    private ServiceTarget resolveServiceTarget(String namespace, String serviceName) {
+        String currentNamespace = namespace;
+        String currentServiceName = serviceName;
+        boolean followedExternalName = false;
+        Set<ServiceTarget> visited = new HashSet<>();
+        while (visited.add(new ServiceTarget(currentNamespace, currentServiceName))) {
+            Service service = kubernetesClient.services()
+                    .inNamespace(currentNamespace)
+                    .withName(currentServiceName)
+                    .get();
+            if (service == null) {
+                if (followedExternalName) {
+                    throw new IllegalStateException(String.format(
+                            "Service '%s' in namespace '%s' referenced by ExternalName service '%s' in namespace '%s' was not found",
+                            currentServiceName, currentNamespace, serviceName, namespace));
+                }
+                return new ServiceTarget(currentNamespace, currentServiceName);
+            }
+            if (service.getSpec() == null
+                    || !EXTERNAL_NAME_SERVICE_TYPE.equalsIgnoreCase(service.getSpec().getType())) {
+                return new ServiceTarget(currentNamespace, currentServiceName);
+            }
+            ServiceTarget target = parseExternalName(service.getSpec().getExternalName(),
+                    currentNamespace, currentServiceName);
+            log.info("Service {}.{} is ExternalName -> resolving port-forward to {}.{}",
+                    currentServiceName, currentNamespace, target.name(), target.namespace());
+            currentNamespace = target.namespace();
+            currentServiceName = target.name();
+            followedExternalName = true;
+        }
+        throw new IllegalStateException(String.format(
+                "ExternalName cycle detected while resolving service '%s' in namespace '%s'",
+                serviceName, namespace));
+    }
+
+    private static ServiceTarget parseExternalName(String externalName, String namespace, String serviceName) {
+        if (externalName == null || externalName.isBlank()) {
+            throw new IllegalStateException(String.format(
+                    "ExternalName service '%s' in namespace '%s' has empty spec.externalName",
+                    serviceName, namespace));
+        }
+        String normalized = externalName.endsWith(".")
+                ? externalName.substring(0, externalName.length() - 1)
+                : externalName;
+        String[] labels = normalized.split("\\.", -1);
+        if (labels.length < 3
+                || labels[0].isBlank()
+                || labels[1].isBlank()
+                || !SERVICE_DOMAIN_LABEL.equalsIgnoreCase(labels[2])) {
+            throw new IllegalStateException(String.format(
+                    "ExternalName service '%s' in namespace '%s' points to '%s' which is not a Kubernetes service DNS name",
+                    serviceName, namespace, externalName));
+        }
+        return new ServiceTarget(labels[1], labels[0]);
+    }
+
+    private record ServiceTarget(String namespace, String name) {
     }
 
     public void closePortForwards() {

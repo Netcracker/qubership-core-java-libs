@@ -75,7 +75,11 @@ public class CloudCoreJunitCallbackTest {
             Mockito.when(extensionContext.getRequiredTestInstance()).thenReturn(testInstance);
             ManualPortForwardServiceManager.setFunction(c -> portForwardService);
             ManualKubernetesClientFactory.setFunction(cloudAndNamespace -> kubernetesClient);
-            Mockito.when(portForwardService.portForward(Mockito.any())).thenReturn(URI.create("ftp://test-host:8181/").toURL());
+            Mockito.when(portForwardService.portForward(Mockito.any())).thenAnswer(i -> {
+                BasePortForwardParams params = i.getArgument(0);
+                Assertions.assertEquals(testNamespace, params.getNamespace());
+                return URI.create("ftp://test-host:8181/").toURL();
+            });
 
             new CloudCoreJunitCallback().beforeAll(extensionContext);
 
@@ -150,6 +154,7 @@ public class CloudCoreJunitCallbackTest {
             ManualKubernetesClientFactory.setFunction(cloudAndNamespace -> kubernetesClient);
             Mockito.when(portForwardService.portForward(Mockito.any())).thenAnswer(i -> {
                 BasePortForwardParams params = i.getArgument(0);
+                Assertions.assertEquals(testNamespace, params.getNamespace());
                 return new NetSocketAddress(params.getName(), params.getPort());
             });
 

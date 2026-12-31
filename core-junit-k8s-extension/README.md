@@ -150,6 +150,10 @@ But if there is property portforward.fqdn.hosts.enabled=true or there are more t
 service will construct hosts in format:
 <service-name>.<namespace>.svc.<cloud> where cloud - host name of kubernetes master URL of particular cloud
 
+If the target service has type `ExternalName`, port-forward resolves the referenced Kubernetes service (including
+chains of `ExternalName` services) and forwards traffic to the resolved service while keeping the original host in the
+resulting URL.
+
 #### To get PortForwardService instance to create port-forwards in runtime:
 
 To achieve this you should:
