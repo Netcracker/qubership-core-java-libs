@@ -48,10 +48,14 @@ public class PortForwardProvider implements FieldInstanceProvider {
             int port = resolveIntValue(testInstance, field, PortForward.class, PortForward::port);
 
             if (NetSocketAddress.class.isAssignableFrom(type)) {
-                return portForwardService.portForward(ServicePortForwardParams.builder(serviceName, port).build());
+                return portForwardService.portForward(ServicePortForwardParams.builder(serviceName, port)
+                        .namespace(namespace)
+                        .build());
             } else {
                 var protocol = resolveValue(testInstance, field, PortForward.class, PortForward::protocol);
-                URL url = portForwardService.portForward(ServicePortForwardParams.builderAsUrl(serviceName, port, protocol).build());
+                URL url = portForwardService.portForward(ServicePortForwardParams.builderAsUrl(serviceName, port, protocol)
+                        .namespace(namespace)
+                        .build());
                 if (URI.class.isAssignableFrom(type)) {
                     return url.toURI();
                 } else {
